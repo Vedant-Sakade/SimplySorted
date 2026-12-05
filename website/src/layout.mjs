@@ -12,6 +12,10 @@ export function icon(name, cls = '') {
 }
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const REPO = 'https://github.com/Vedant-Sakade/SimplySorted';
+// Where reports from visitors go. Shown on the site, so it is public.
+const EMAIL = 'vedant.sakde@gmail.com';
+const mail = (subject, body) => `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}${body ? `&amp;body=${encodeURIComponent(body)}` : ''}`;
+const REPORT = tool => `Tool: ${tool}\n\nWhat I did:\n\nWhat happened:\n`;
 const category = id => categories.find(c => c.id === id);
 
 const navLink = (href, label, here) => `<a href="${href}"${here === href ? ' aria-current="page"' : ''}>${label}</a>`;
@@ -54,7 +58,7 @@ ${body}
   <div class="spectrum" aria-hidden="true">${liveCategories.map(c => `<i data-hue="${c.hue}"></i>`).join('')}</div>
   <div class="footer-inner">
     <p><strong>Simply Sorted.</strong> Your files and text stay in your browser.</p>
-    <nav aria-label="About"><a href="/privacy/">Privacy</a><a href="${REPO}">Source code</a><a href="${REPO}/issues/new/choose">Report a problem</a></nav>
+    <nav aria-label="About"><a href="/privacy/">Privacy</a><a href="${REPO}">Source code</a><a href="/contact/">Report a problem</a></nav>
   </div>
 </footer>
 </body>
@@ -116,7 +120,6 @@ export function home() {
   </div>
 ${ribbon()}
 </section>
-<div data-detected hidden></div>
 <section class="section" data-home-favorites hidden></section>
 <section class="section">
   <header class="section-head"><h2>Browse by kind</h2></header>
@@ -161,6 +164,7 @@ export function toolPage(t) {
 </header>
 <div class="tool" data-hue="${c.hue}" data-tool="${t.id}"${t.engine ? ` data-engine="${t.engine}" data-mode="${t.mode}"` : ` data-kit="${t.kit}"`}${t.accept === null ? '' : ` data-accept="${esc(t.accept)}"`}></div>
 <noscript><p class="notice">This tool needs JavaScript to run in your browser.</p></noscript>
+<p class="hint report">Something not working in ${esc(t.name)}? <a href="${mail(`Simply Sorted: ${t.name}`, REPORT(t.name))}">Email me about it</a>.</p>
 ${related.length ? `<section class="section"><header class="section-head"><h2>Nearby tools</h2></header>${grid(related)}</section>` : ''}`,
   });
 }
@@ -185,12 +189,22 @@ export function settingsPage() {
 export function privacyPage() {
   return page({ path: '/privacy/', title: 'Privacy | Simply Sorted', description: 'Files stay on your device. No accounts and no analytics.',
     body: `<header class="page-head" data-hue="pine"><h1>Your files stay here</h1><p>The tools read your files and text inside this browser tab and make the results there too.</p></header>
-<section class="panel" data-hue="lake"><h2>What leaves your device</h2><p>Nothing you type or open, apart from requests you send with the HTTP client. Otherwise the browser only downloads this website's own pages, scripts and fonts. A security rule sent with the pages tells the browser to refuse connections to other sites. The one exception is the <a href="/tools/http-client/">HTTP client</a>: it sends the request you write to the address you type.</p><p>The company that hosts the site can see ordinary visit details such as your IP address, as with any website.</p></section>
+<section class="panel" data-hue="lake"><h2>What leaves your device</h2><p>Nothing you type or open, apart from requests you send with the HTTP client. Otherwise the browser only downloads this website's own pages, scripts and fonts. A security rule sent with the pages tells the browser to refuse connections to other sites. The one exception is the <a href="/tools/http-client/">HTTP client</a>: it sends the request you write to the address you type.</p><p>The company that hosts the site can see ordinary visit details such as your IP address, as with any website.</p><p>If you choose to <a href="/contact/">email me</a>, your address and what you write reach my Gmail inbox.</p></section>
 <section class="panel" data-hue="ochre"><h2>What is saved</h2><p>In this browser only: your theme, starred tools, recently used tools, if left on, the names and sizes of files you opened, and the last draft of each business document with your details and logo. A file you drop on the home page is held briefly so the next tool can open it, then removed.</p><p><a href="/settings/">Erase it in Settings.</a></p></section>
 <section class="panel" data-hue="brick"><h2>What we do not do</h2><p>No accounts, no analytics, no advertising.</p></section>` });
 }
 
+export function contactPage() {
+  return page({ path: '/contact/', title: 'Contact | Simply Sorted', description: 'Report a problem or ask for a tool by email.',
+    body: `<header class="page-head" data-hue="iris"><h1>Get in touch</h1><p>Something broken, confusing or missing? Email me.</p>
+  <div class="row"><a class="button button-solid" href="${mail('Simply Sorted')}">Send an email</a><button class="button" type="button" data-copy-address="${EMAIL}" hidden>Copy address</button></div>
+  <p class="address">${EMAIL}</p></header>
+<section class="panel" data-hue="brick"><h2>Report a problem</h2><p>Say which tool, what you did and what happened. Please do not attach private files; describe them, or send a harmless sample.</p><p><a class="button" href="${mail('Simply Sorted: problem report', REPORT(''))}">Write a report</a></p></section>
+<section class="panel" data-hue="ochre"><h2>Ask for a tool</h2><p>Tell me what you wanted to do and what you would put in.</p><p><a class="button" href="${mail('Simply Sorted: tool request')}">Ask for a tool</a></p></section>
+<section class="panel" data-hue="pine"><h2>Use GitHub instead</h2><p>If you have a GitHub account, you can file the report where everyone can follow it.</p><p><a class="button" href="${REPO}/issues/new/choose">Open an issue</a></p></section>` });
+}
+
 export function notFound() {
   return page({ path: '/404', noindex: true, title: 'Page not found | Simply Sorted', description: 'Page not found.',
-    body: `<header class="page-head" data-hue="rose"><h1>Nothing here</h1><p><a href="/">Go to the home page</a> or <a href="/tools/">see all tools</a>.</p></header>` });
+    body: `<header class="page-head" data-hue="rose"><h1>Nothing here</h1><p><a href="/">Go to the home page</a> or <a href="/tools/">see all tools</a>.</p><p>Looking for a tool that is not here? <a href="${mail('Simply Sorted: tool request')}">Ask for it by email</a>.</p></header>` });
 }

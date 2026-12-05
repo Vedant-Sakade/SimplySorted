@@ -165,6 +165,34 @@ progress::-moz-progress-bar { background: var(--hue); }
 .dropbox .button-solid:hover { background: var(--color-on-hue-light); border-color: var(--color-on-hue); color: var(--color-on-hue); }
 .dropbox kbd { color: inherit; border-color: color-mix(in oklab, currentColor 45%, transparent); }
 .dropbox :focus-visible { outline-color: var(--color-on-hue); }
+.dropbox .hint { max-width: 100%; overflow-wrap: anywhere; }
+
+/* what to do with a dropped file */
+dialog.pick { width: min(760px, calc(100% - var(--space-lg))); max-height: min(88vh, 780px); margin: auto; padding: 0; background: var(--surface); color: var(--ink); border: 3px solid var(--fill); border-radius: var(--r-xl); box-shadow: var(--lift); overscroll-behavior: contain; }
+dialog.pick[open] { animation: deal var(--dur-long) var(--ease-out); }
+dialog.pick::backdrop { background: var(--scrim); }
+dialog.pick[data-over] { border-style: dashed; border-color: var(--ink); }
+.pick-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-md); align-items: center; padding: var(--space-lg); background: var(--fill); color: var(--color-on-hue); }
+.pick-head h2 { font-size: var(--text-xl); font-weight: 800; line-height: 1.1; }
+.pick-head h2:focus { outline: none; }
+.pick-head p { font-weight: 600; overflow-wrap: anywhere; }
+.pick-head .swatch { background: var(--color-on-hue); color: var(--fill); }
+.pick-thumb { width: 76px; height: 76px; object-fit: cover; border-radius: var(--r); border: 2px solid var(--color-on-hue); background: var(--sheet); }
+.pick-head .button { align-self: start; background: transparent; color: var(--color-on-hue); border-color: var(--color-on-hue); }
+.pick-head .button:hover { background: var(--color-on-hue-light); }
+.pick-head :focus-visible { outline-color: var(--color-on-hue); }
+.pick-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-md); padding: var(--space-lg); }
+.pick-body ul { margin: 0; padding: 0; list-style: none; }
+.pick-top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
+.pick-card { display: flex; gap: var(--space-sm); align-items: center; width: 100%; height: 100%; padding: var(--space-sm) var(--space-md); text-align: left; font-weight: 700; background: color-mix(in oklab, var(--fill) var(--tint), var(--raised)); border: 1px solid var(--fill); border-radius: var(--r-lg); cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-spring); }
+.pick-card small { display: block; font-weight: 400; color: var(--color-ink-2); }
+.pick-card:hover { background: var(--fill); color: var(--color-on-hue); transform: translateY(-3px); }
+.pick-card:hover small { color: var(--color-on-hue); }
+.pick-card:hover .swatch { background: var(--color-on-hue); color: var(--fill); }
+.pick-card:active { transform: scale(0.98); }
+.pick-more summary { cursor: pointer; font-weight: 700; padding-block: var(--space-xs); }
+.pick-more ul { display: flex; flex-wrap: wrap; gap: var(--space-xs); padding-top: var(--space-xs); }
+@media (max-width: 40rem) { .pick-top { grid-template-columns: minmax(0, 1fr); } .pick-head, .pick-body { padding: var(--space-md); } .pick-thumb { width: 56px; height: 56px; } .pick-head { gap: var(--space-sm); } .pick-head h2 { font-size: var(--text-lg); } }
 .dropbox > i, .drop > i { display: grid; place-items: center; width: 60px; height: 60px; border-radius: var(--radius-pill); font-style: normal; }
 .dropbox > i { background: var(--color-on-hue); color: var(--hue-ochre); animation: hop var(--dur-entrance) var(--ease-spring) 900ms both; }
 .dropbox > i .icon, .drop > i .icon { width: 28px; height: 28px; }
@@ -201,7 +229,7 @@ progress::-moz-progress-bar { background: var(--hue); }
 .section-head h2 a { text-decoration: none; }
 .section-head h2 a:hover { color: var(--hue); }
 .section-head p { color: var(--mute); }
-main:has(> .tool-head) .section-head h2, [data-detected] h2, [data-library] h2 { font-size: var(--text-title); }
+main:has(> .tool-head) .section-head h2, [data-library] h2 { font-size: var(--text-title); }
 
 /* the twelve families as solid blocks, wider where there are more tools */
 .kinds { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
@@ -263,6 +291,11 @@ main > [data-group] .card:nth-child(4n) { animation-delay: 150ms; }
 .page-head .filter { color: var(--ink); }
 .page-head :focus-visible, .tool-head :focus-visible { outline-color: var(--color-on-hue); }
 .page-head .input:focus-visible { outline-width: 3px; }
+.page-head .row .button { background: transparent; border-color: var(--color-on-hue); color: var(--color-on-hue); }
+.page-head .row .button:hover { background: var(--color-on-hue-light); }
+.page-head .row .button-solid { background: var(--color-on-hue); color: var(--color-on-hue-light); }
+.page-head .row .button-solid:hover { background: var(--color-on-hue-light); border-color: var(--color-on-hue); color: var(--color-on-hue); }
+.page-head .address { font-weight: 700; overflow-wrap: anywhere; user-select: all; }
 .title-row { display: flex; align-items: center; gap: var(--space-md); min-width: 0; }
 .filter { max-width: 440px; min-height: 48px; border-radius: var(--radius-pill); padding-inline: var(--space-md); }
 .panel { border: 1px solid color-mix(in oklab, var(--fill) 62%, transparent); border-radius: var(--r-lg); background: color-mix(in oklab, var(--fill) var(--tint), var(--raised)); padding: var(--space-lg); display: grid; gap: var(--space-sm); justify-items: start; }

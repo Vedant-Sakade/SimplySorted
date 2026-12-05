@@ -66,6 +66,7 @@ out('recent/index.html', L.libraryPage('recent'));
 out('favorites/index.html', L.libraryPage('favorites'));
 out('settings/index.html', L.settingsPage());
 out('privacy/index.html', L.privacyPage());
+out('contact/index.html', L.contactPage());
 out('404.html', L.notFound());
 
 const kind = id => categories.find(c => c.id === id);

@@ -69,7 +69,8 @@ export function chooseFiles(target, onFiles, { folders = false } = {}) {
   target.addEventListener('drop', async e => { e.preventDefault(); depth = 0; delete target.dataset.over; onFiles(folders ? await dropped(e.dataTransfer) : [...e.dataTransfer.files]); });
 }
 
-const fits = (accept, f) => !accept || accept.split(',').some(a => {
+// Whether a tool's accept list takes this file. Some systems give HEIC and AVIF no type, so the name counts too.
+export const accepts = (accept, f) => !accept || accept.split(',').some(a => {
   a = a.trim();
   return a.endsWith('/*') ? f.type.startsWith(a.slice(0, -1)) || (a === 'image/*' && /\.(heic|heif|avif)$/i.test(f.name)) : a.startsWith('.') ? f.name.toLowerCase().endsWith(a) : f.type === a;
 });
@@ -86,7 +87,7 @@ export function dropZone(root, { title, multiple = true, onFiles, accept = root.
   const zone = el('div', { class: 'drop' }, heading, note, folder ? el('div', { class: 'row center' }, choose, chooseFolder) : choose, warning, input, tree);
   tree?.addEventListener('change', () => { give([...tree.files]); tree.value = ''; });
   const give = files => {
-    const good = files.filter(f => fits(accept, f));
+    const good = files.filter(f => accepts(accept, f));
     warning.textContent = good.length < files.length ? `${files.length - good.length} file(s) skipped: this tool cannot open that type.` : '';
     if (!good.length) return;
     const list = multiple ? good : good.slice(0, 1);
