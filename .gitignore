@@ -4,3 +4,7 @@ build/
 *.zip
 .DS_Store
 xcuserdata/
+website/node_modules/
+website/dist/
+.claude/
+website/.hallmark/

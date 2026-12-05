@@ -1,0 +1,72 @@
+/* Simply Sorted tokens: sage off-white and ink black, plus one bold colour per family of tools.
+ * Every colour and face on the site is declared here. */
+:root {
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 0.9375rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem;
+  --text-display: clamp(2.75rem, 5.4vw + 0.5rem, 5.75rem); --text-page: clamp(2.25rem, 4vw + 1rem, 4.25rem); --text-tool: clamp(1.75rem, 2.5vw + 1rem, 2.75rem);
+  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.3125rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms; --dur-entrance: 700ms; --dur-ribbon: 90s;
+  --container: 1320px; --gutter: 32px;
+
+  --font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Bricolage', 'Figtree', system-ui, sans-serif;
+  --font-outlier: 'JetBrains', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --sans: var(--font-body); --display: var(--font-display); --mono: var(--font-outlier);
+
+  --r: 12px; --r-lg: 22px; --r-xl: 32px; --radius-card: 22px; --radius-pill: 999px; --rule-hair: 1px;
+
+  /* the twelve families: a bright fill that always carries --color-on-hue */
+  --hue-lake: oklch(81% 0.12 232); --hue-brick: oklch(74% 0.165 34); --hue-leaf: oklch(87% 0.18 128);
+  --hue-iris: oklch(76% 0.13 292); --hue-ochre: oklch(87% 0.165 88); --hue-mulberry: oklch(78% 0.155 346);
+  --hue-pine: oklch(83% 0.125 178); --hue-clay: oklch(79% 0.155 58); --hue-indigo: oklch(74% 0.125 262);
+  --hue-rose: oklch(76% 0.15 12); --hue-slate: oklch(83% 0.05 238); --hue-plum: oklch(78% 0.14 320);
+  --color-on-hue: oklch(20% 0.025 150); --color-on-hue-light: oklch(97.5% 0.025 95);
+
+  /* a printed sheet is white in both themes */
+  --sheet: oklch(100% 0 0); --sheet-ink: oklch(23% 0.012 150); --sheet-ink-2: oklch(37% 0.014 150); --sheet-mute: oklch(49% 0.018 150);
+  --sheet-rule: oklch(88% 0.018 132); --sheet-rule-2: oklch(86% 0.018 132); --sheet-break: oklch(55% 0.15 45); --sheet-shadow: oklch(23% 0.012 150 / 0.2);
+  --night: oklch(15% 0.01 150); --night-raised: oklch(25% 0.017 148); --night-ink: oklch(93% 0.016 132); --night-rule: oklch(93% 0.016 132 / 0.24);
+  --player: oklch(9% 0.006 150); --checker: oklch(55% 0.006 150 / 0.24); --scrim: oklch(15% 0.012 150 / 0.55);
+}
+:root {
+  color-scheme: light;
+  --color-paper: oklch(94.2% 0.017 132); --color-paper-2: oklch(97.4% 0.01 132); --color-paper-3: oklch(90.4% 0.027 132); --color-raised: oklch(99.1% 0.004 132);
+  --color-ink: oklch(22% 0.014 150); --color-ink-2: oklch(34% 0.02 150); --color-muted: oklch(46% 0.027 152);
+  --color-rule: oklch(22% 0.014 150 / 0.13); --color-rule-2: oklch(22% 0.014 150 / 0.26); --color-field: oklch(56% 0.03 150);
+  --color-accent: oklch(43% 0.085 155); --color-accent-ink: oklch(97.4% 0.01 132); --color-focus: oklch(40% 0.1 155);
+  --color-error: oklch(48% 0.15 40); --color-success: oklch(43% 0.085 155);
+  --color-mast: oklch(22% 0.014 150); --color-mast-ink: oklch(94.2% 0.017 132); --color-mast-muted: oklch(78% 0.024 140);
+  --shadow-card: 0 1px 2px oklch(22% 0.014 150 / 0.07), 0 14px 30px -18px oklch(22% 0.014 150 / 0.34);
+  --tint: 24%;
+  --deep-lake: oklch(46% 0.095 232); --deep-brick: oklch(49% 0.15 34); --deep-leaf: oklch(47% 0.11 132);
+  --deep-iris: oklch(46% 0.14 292); --deep-ochre: oklch(48% 0.095 78); --deep-mulberry: oklch(48% 0.16 346);
+  --deep-pine: oklch(46% 0.08 178); --deep-clay: oklch(49% 0.12 55); --deep-indigo: oklch(45% 0.12 262);
+  --deep-rose: oklch(49% 0.16 12); --deep-slate: oklch(45% 0.045 232); --deep-plum: oklch(47% 0.15 320);
+}
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --color-paper: oklch(18.5% 0.016 148); --color-paper-2: oklch(23% 0.019 148); --color-paper-3: oklch(14.5% 0.014 148); --color-raised: oklch(27% 0.021 148);
+  --color-ink: oklch(94% 0.016 132); --color-ink-2: oklch(84% 0.02 135); --color-muted: oklch(74% 0.027 142);
+  --color-rule: oklch(94% 0.016 132 / 0.12); --color-rule-2: oklch(94% 0.016 132 / 0.26); --color-field: oklch(58% 0.032 145);
+  --color-accent: oklch(84% 0.095 160); --color-accent-ink: oklch(23% 0.04 160); --color-focus: oklch(86% 0.11 160);
+  --color-error: oklch(77% 0.12 45); --color-success: oklch(84% 0.095 160);
+  --color-mast: oklch(13% 0.012 148); --color-mast-ink: oklch(94% 0.016 132); --color-mast-muted: oklch(72% 0.025 142);
+  --shadow-card: 0 1px 2px oklch(0% 0 0 / 0.4), 0 18px 34px -20px oklch(0% 0 0 / 0.85);
+  --tint: 20%;
+  --deep-lake: var(--hue-lake); --deep-brick: var(--hue-brick); --deep-leaf: var(--hue-leaf);
+  --deep-iris: var(--hue-iris); --deep-ochre: var(--hue-ochre); --deep-mulberry: var(--hue-mulberry);
+  --deep-pine: var(--hue-pine); --deep-clay: var(--hue-clay); --deep-indigo: var(--hue-indigo);
+  --deep-rose: var(--hue-rose); --deep-slate: var(--hue-slate); --deep-plum: var(--hue-plum);
+}
+:root {
+  /* the names the tools already use */
+  --paper: var(--color-paper); --surface: var(--color-paper-2); --raised: var(--color-raised); --sunk: var(--color-paper-3);
+  --ink: var(--color-ink); --mute: var(--color-muted); --line: var(--color-rule); --line-2: var(--color-rule-2);
+  --accent: var(--color-accent); --on-accent: var(--color-accent-ink); --warn: var(--color-error); --good: var(--color-success);
+  --lift: var(--shadow-card);
+  --hue: var(--color-accent); --fill: var(--hue-leaf);
+}
+@media (max-width: 60rem) { :root { --gutter: 20px; } }
+@media (max-width: 40rem) { :root { --gutter: 14px; } }

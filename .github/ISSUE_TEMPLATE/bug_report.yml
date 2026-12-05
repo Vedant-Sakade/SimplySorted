@@ -6,12 +6,28 @@ body:
     attributes:
       value: |
         Thanks for helping! Please do not include private file names or screenshots of your own files.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      options:
+        - The website
+        - The Mac app
+    validations:
+      required: true
+  - type: input
+    id: tool
+    attributes:
+      label: Which tool or screen?
+      placeholder: "Merge PDF, or the Images tab"
+    validations:
+      required: true
   - type: textarea
     id: what
     attributes:
       label: What happened?
       description: What did you do, and what went wrong?
-      placeholder: "I picked 3 pictures in Images, pressed Convert and ..."
+      placeholder: "I picked 3 pictures, pressed Convert and ..."
     validations:
       required: true
   - type: textarea
@@ -21,26 +37,10 @@ body:
     validations:
       required: false
   - type: input
-    id: version
+    id: system
     attributes:
-      label: Simply Sorted version
-      description: Shown on the download page, for example 1.3.4
+      label: Your browser and computer
+      description: For the Mac app, give the app version and macOS version.
+      placeholder: "Chrome on Windows 11, or app 1.3.4 on macOS 15"
     validations:
       required: true
-  - type: input
-    id: macos
-    attributes:
-      label: macOS version
-      placeholder: "macOS 15.1"
-    validations:
-      required: true
-  - type: dropdown
-    id: chip
-    attributes:
-      label: Your Mac
-      options:
-        - Apple Silicon (M1, M2, M3, M4 ...)
-        - Intel
-        - Not sure
-    validations:
-      required: false

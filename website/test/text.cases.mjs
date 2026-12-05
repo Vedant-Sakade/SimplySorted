@@ -1,0 +1,71 @@
+export default async ({ test, call, assert }) => {
+  const is = (name, id, given, check) => test(`${id}: ${name}`, async () => check(await call(id, given)));
+  const eq = (name, id, given, want) => is(name, id, given, out => assert.equal(typeof out === 'string' ? out : out.text, want));
+  const row = (out, label) => out.rows.find(r => r[0] === label)?.[1];
+
+  await is('counts', 'word-counter', { text: "It's one. Two three!\n\nFour 3.5 hours." }, o => { assert.equal(o.headline[0], '7'); assert.equal(row(o, 'Sentences'), 3); assert.equal(row(o, 'Paragraphs'), 2); });
+  await is('emoji is one character', 'character-counter', { text: '👨‍👩‍👧 ab', limit: 3 }, o => { assert.equal(o.headline[0], '4'); assert.equal(row(o, 'Over the limit by'), 1); });
+  await is('one minute', 'reading-time', { text: 'word '.repeat(230), speed: 230 }, o => assert.equal(o.headline[0], '1 min 0 sec'));
+  await eq('keeps first', 'remove-duplicate-lines', { text: 'a\nb\na\nA', nocase: false }, 'a\nb\nA');
+  await eq('ignoring capitals', 'remove-duplicate-lines', { text: 'a\nb\na\nA', nocase: true }, 'a\nb');
+  await eq('natural order', 'sort-lines', { text: 'item 10\nitem 2\nItem 1' }, 'Item 1\nitem 2\nitem 10');
+  await eq('by number', 'sort-lines', { text: 'b 30\na 4\nc -1', how: 'number' }, 'c -1\na 4\nb 30');
+  await eq('lines', 'reverse-lines', { text: 'a\nb' }, 'b\na');
+  await eq('letters keep emoji whole', 'reverse-lines', { text: 'ab👍🏽', what: 'letters' }, '👍🏽ba');
+  await eq('blank', 'remove-empty-lines', { text: 'a\n\n \nb' }, 'a\nb');
+  await eq('numbers', 'line-numbers', { text: 'a\n\nb', start: 9, pad: true, skip: true }, '09. a\n\n10. b');
+  await eq('spaces', 'remove-extra-spaces', { text: ' a   b\tc ' }, 'a b c');
+  await eq('cleaner', 'text-cleaner', { text: ' a​   b \n\n\n\nc ' }, 'a b\n\nc');
+  await eq('html', 'strip-html-tags', { text: '<p>a &amp; <b title="x>y">b</b></p><script>x()</script><p>c</p>' }, 'a & b\nc');
+  await eq('curly', 'smart-quotes', { text: `"It's 'x'"` }, '“It’s ‘x’”');
+  await eq('literal find', 'find-replace', { text: 'a.b A.B axb', find: 'a.b', with: '$1', nocase: true }, '$1 $1 axb');
+  await eq('regex groups', 'find-replace', { text: 'ab12', find: '(\\d+)', with: '<$1>', regex: true }, 'ab<12>');
+  await eq('whole words', 'find-replace', { text: 'cat concat cat', find: 'cat', with: 'dog', whole: true }, 'dog concat dog');
+  await eq('urls', 'extract-urls', { text: 'See (https://en.wikipedia.org/wiki/A_(b)), www.x.org. And https://x.org/p?q=1.' }, 'https://en.wikipedia.org/wiki/A_(b)\nwww.x.org\nhttps://x.org/p?q=1');
+  await eq('emails', 'extract-emails', { text: 'a.b+c@mail.co.uk, x@y, d@e.org.' }, 'a.b+c@mail.co.uk\nd@e.org');
+  await eq('hashtags', 'extract-hashtags', { text: '#a1 x#no #123 http://e.com/#frag #café' }, '#a1\n#café');
+  await eq('mentions', 'extract-mentions', { text: '@asha. me@example.com (@b_k)' }, '@asha\n@b_k');
+  await eq('numbers', 'extract-numbers', { text: 'a1 -2.5 and 1,200 x', unique: false }, '-2.5\n1,200');
+  await eq('phones', 'extract-phone-numbers', { text: 'Call +44 20 7946 0958 on 2026-12-05 from 192.168.100.200, code 12.' }, '+44 20 7946 0958');
+  await is('doubled', 'duplicate-word-finder', { text: 'the the cat sat sat. then' }, o => assert.equal(row(o, 'Doubled words in a row'), 'line 1: the the\nline 1: sat sat'));
+  await is('phrases', 'repeated-phrase-finder', { text: 'one two three. one two four.', size: '2' }, o => assert.deepEqual(o.table.rows, [['one two', 2]]));
+
+  await eq('title', 'case-converter', { text: 'the lord of the rings', to: 'title' }, 'The Lord of the Rings');
+  await eq('sentence', 'sentence-case', { text: 'HELLO THERE. i AM HERE' }, 'Hello there. I am here');
+  await eq('camel', 'camel-case', { text: 'HTTP response code\nmy_var-name' }, 'httpResponseCode\nmyVarName');
+  await eq('pascal', 'pascal-case', { text: 'user id' }, 'UserId');
+  await eq('snake', 'snake-case', { text: 'getHTTPResponse2xx' }, 'get_http_response2xx');
+  await eq('kebab', 'kebab-case', { text: 'Hello, World' }, 'hello-world');
+  await eq('constant', 'constant-case', { text: 'maxItems' }, 'MAX_ITEMS');
+  await eq('dot', 'dot-case', { text: 'Max Items' }, 'max.items');
+  await eq('path', 'path-case', { text: 'Max Items' }, 'max/items');
+  await eq('slug', 'slug-generator', { text: 'Crème Brûlée: 10 Tips & Tricks!' }, 'creme-brulee-10-tips-and-tricks');
+  await eq('slug cut at a word', 'slug-generator', { text: 'alpha beta gamma', max: 12 }, 'alpha-beta');
+  await is('sentences', 'sentence-counter', { text: 'Dr. Rao is in. Are you? Yes!' }, o => assert.equal(o.headline[0], 3));
+  await is('paragraphs', 'paragraph-counter', { text: 'a\nb\n\n\nc' }, o => assert.equal(o.headline[0], 2));
+  await is('lines', 'line-counter', { text: 'a\n\na' }, o => { assert.equal(o.headline[0], 3); assert.equal(row(o, 'Different lines'), 2); });
+  await is('diff', 'text-diff', { a: 'a\nb\nc', b: 'a\nB\nc\nd' }, o => { assert.equal(o.text, '  a\n- b\n+ B\n  c\n+ d'); assert.equal(o.added, 2); assert.equal(o.removed, 1); });
+  await is('same', 'markdown-diff', { a: 'x  y', b: 'x y', ignoreSpace: true }, o => assert.match(o.note, /same/));
+  await is('lorem words', 'lorem-ipsum', { unit: 'w', count: 12, classic: true }, o => { assert.equal(o.split(' ').length, 12); assert.match(o, /^Lorem ipsum dolor sit amet/); });
+  await is('lorem paragraphs', 'lorem-ipsum', { count: 4, html: true }, o => assert.equal((o.match(/<p>/g) || []).length, 4));
+
+  await is('markdown', 'markdown-to-html', { text: '# Hi\n\n**b**' }, o => assert.match(o.text, /<h1>Hi<\/h1>\s*<p><strong>b<\/strong><\/p>/));
+  await eq('back to markdown', 'html-to-markdown', { text: '<h2>T</h2><ul><li><em>a</em></li></ul>' }, '## T\n\n-   *a*');
+  await eq('toc', 'markdown-toc', { text: '# Guide\n## Use it!\n```\n# no\n```\n## Use it!' }, '- [Guide](#guide)\n  - [Use it!](#use-it)\n  - [Use it!](#use-it-1)');
+  await is('links', 'markdown-link-extractor', { text: '[a](http://x.com "t") ![i](p.png) [r][k] `[no](n)`\n[k]: http://y.com' }, o => assert.deepEqual(o.table.rows, [['Link', 'a', 'http://x.com'], ['Image', 'i', 'p.png'], ['Link', 'r', 'http://y.com']]));
+  await eq('tidy markdown', 'markdown-formatter', { text: '#T\n* a\n\n\n\n##  B ##\n```\n*  keep  \n```' }, '# T\n\n- a\n\n## B\n\n```\n*  keep  \n```\n');
+  await is('equation', 'latex-editor', { text: 'x^2' }, o => assert.match(o.text, /<msup><mi>x<\/mi><mn>2<\/mn><\/msup>/));
+  await test('latex-editor: reports a mistake', () => assert.rejects(call('latex-editor', { text: '\\frac{' }), /Cannot read/));
+
+  await eq('bold', 'bold-text-generator', { text: 'Ab1' }, '𝗔𝗯𝟭\n𝐀𝐛𝟏\n𝘼𝙗𝟭');
+  await eq('cursive holes', 'cursive-text-generator', { text: 'Be' }, 'ℬℯ\n𝓑𝓮');
+  await eq('small caps', 'small-caps-text', { text: 'abc' }, 'ᴀʙᴄ');
+  await eq('bubbles', 'bubble-text', { text: 'Ab0' }, 'Ⓐⓑ⓪\n🅐🅑⓿\n🄰🄱0');
+  await eq('strike', 'strikethrough-text', { text: 'ab' }, 'a̶b̶');
+  await eq('flip', 'upside-down-text', { text: 'ab\ncd' }, 'pɔ\nqɐ');
+  await eq('plain again', 'fancy-to-plain-text', { text: '𝗦𝗶𝗺 ℬℯ Ⓐ o̶k ｆａ ᴀʙ' }, 'Sim Be A ok fa ab');
+  await test('fancy-text-generator: every style converts back', async () => {
+    const out = await call('fancy-text-generator', { text: 'hello' });
+    for (const [name, value] of out.table.rows.slice(0, 12)) assert.equal((await call('fancy-to-plain-text', { text: value })).toLowerCase(), 'hello', name);
+  });
+};

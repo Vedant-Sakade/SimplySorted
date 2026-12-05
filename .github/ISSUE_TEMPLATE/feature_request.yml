@@ -9,17 +9,10 @@ body:
       description: Tell us the problem first, then how you imagine it working.
     validations:
       required: true
-  - type: dropdown
-    id: tab
+  - type: input
+    id: part
     attributes:
-      label: Which part of the app is it about?
-      options:
-        - Sort
-        - Move to
-        - Images
-        - PDF
-        - Text from Screen
-        - Uninstall
-        - Something new
+      label: Which tool or part is it about?
+      description: A website tool, the Mac app, or something new.
     validations:
       required: false
