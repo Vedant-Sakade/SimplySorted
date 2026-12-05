@@ -4,6 +4,8 @@
 
 Free and open source. Runs entirely on your Mac. Nothing is uploaded anywhere, and the app has no network code.
 
+**Also on the web:** [simplysorted.vercel.app](https://simplysorted.vercel.app) has 548 tools that run in your browser.
+
 ![Simply Sorted](docs/screenshots/sort.png)
 
 ## Install
