@@ -44,7 +44,8 @@ kbd { font-size: 0.6875rem; line-height: 1; border: 1px solid var(--line-2); bor
 /* header */
 .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: var(--space-md); padding: var(--space-sm) max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter))); background: color-mix(in oklab, var(--paper) 90%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: var(--space-xs); text-decoration: none; font-family: var(--display); font-weight: 800; font-size: var(--text-lg); letter-spacing: -0.02em; white-space: nowrap; }
-.brand img { border-radius: 11px; }
+/* mascot has no tile; dark theme gets a hairline edge so the black hair stays visible */
+html[data-theme='dark'] .mark { filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
 .mark { display: grid; flex: none; }
 .mark img { grid-area: 1 / 1; }
 .mark-hot { opacity: 0; transition: opacity var(--dur-short) var(--ease-out); }

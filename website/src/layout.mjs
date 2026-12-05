@@ -33,7 +33,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : ''}
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Simply Sorted">
-<link rel="icon" href="/assets/img/logo-96.png?v=2">
+<link rel="icon" href="/assets/img/logo-96.png?v=3">
 <link rel="apple-touch-icon" href="/assets/img/logo-180.png?v=2">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/assets/vendor/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
@@ -45,7 +45,7 @@ ${scripts.map(s => `<script type="module" src="${s}"></script>`).join('\n')}
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
-  <a class="brand" href="/"><i class="mark"><img src="/assets/img/logo.svg" width="40" height="40" alt=""><img class="mark-hot" src="/assets/img/logo-yellow.svg" width="40" height="40" alt=""></i><span>Simply Sorted</span></a>
+  <a class="brand" href="/"><i class="mark"><img src="/assets/img/logo.svg?v=3" width="40" height="40" alt=""><img class="mark-hot" src="/assets/img/logo-yellow.svg?v=3" width="40" height="40" alt=""></i><span>Simply Sorted</span></a>
   <button class="finder" type="button" data-search>${icon('search')}<span>Search ${tools.length} tools</span><kbd data-mod>Ctrl K</kbd></button>
   <nav class="links" aria-label="Main">${navLink('/tools/', 'All tools', path)}${navLink('/favorites/', 'Favorites', path)}${navLink('/recent/', 'Recent', path)}</nav>
   <a class="icon-button" href="/settings/" aria-label="Settings"${path === '/settings/' ? ' aria-current="page"' : ''}>${icon('settings')}</a>
