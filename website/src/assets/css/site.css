@@ -44,7 +44,11 @@ kbd { font-size: 0.6875rem; line-height: 1; border: 1px solid var(--line-2); bor
 /* header */
 .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: var(--space-md); padding: var(--space-sm) max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter))); background: color-mix(in oklab, var(--paper) 90%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: var(--space-xs); text-decoration: none; font-family: var(--display); font-weight: 800; font-size: var(--text-lg); letter-spacing: -0.02em; white-space: nowrap; }
-.brand img { border-radius: 9px; }
+.brand img { border-radius: 11px; }
+.mark { display: grid; flex: none; }
+.mark img { grid-area: 1 / 1; }
+.mark-hot { opacity: 0; transition: opacity var(--dur-short) var(--ease-out); }
+.brand:hover .mark-hot, .brand:focus-visible .mark-hot { opacity: 1; }
 .brand:hover { color: var(--accent); }
 .finder { display: flex; align-items: center; gap: var(--space-xs); flex: 1; max-width: 440px; margin-inline: auto; min-width: 0; height: 44px; padding: 0 var(--space-sm) 0 var(--space-md); background: var(--raised); border: 1px solid var(--color-field); border-radius: var(--radius-pill); cursor: pointer; color: var(--mute); transition: border-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
 .finder .icon { color: var(--deep-brick); }

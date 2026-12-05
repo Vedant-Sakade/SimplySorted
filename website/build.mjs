@@ -72,7 +72,7 @@ out('404.html', L.notFound());
 const kind = id => categories.find(c => c.id === id);
 out('assets/tools.json', JSON.stringify(tools.map(t => ({ id: t.id, cat: t.cat, catName: kind(t.cat).name, hue: kind(t.cat).hue, icon: t.icon, name: t.name, desc: t.desc, accept: t.accept, keywords: t.keywords }))));
 out('assets/icons.json', JSON.stringify(Object.fromEntries([...new Set(tools.map(t => t.icon))].map(n => [n, L.icon(n)]))));
-out('manifest.webmanifest', JSON.stringify({ name: 'Simply Sorted', short_name: 'Sorted', start_url: '/', display: 'standalone', background_color: '#E8EEE3', theme_color: '#E8EEE3', icons: [{ src: '/assets/img/logo-180.png', sizes: '180x180', type: 'image/png' }, { src: '/assets/img/logo-512.png', sizes: '512x512', type: 'image/png' }] }));
+out('manifest.webmanifest', JSON.stringify({ name: 'Simply Sorted', short_name: 'Sorted', start_url: '/', display: 'standalone', background_color: '#E8EEE3', theme_color: '#E8EEE3', icons: [{ src: '/assets/img/logo-180.png?v=2', sizes: '180x180', type: 'image/png' }, { src: '/assets/img/logo-512.png?v=2', sizes: '512x512', type: 'image/png' }] }));
 out('robots.txt', 'User-agent: *\nAllow: /\n');
 out('llms.txt', `# Simply Sorted\n\nFree tools that run in the browser. Nothing is uploaded.\n\n${liveCategories.map(c => `## ${c.name}\n${tools.filter(t => t.cat === c.id).map(t => `- [${t.name}](/tools/${t.id}/): ${t.desc}`).join('\n')}`).join('\n\n')}\n`);
 
