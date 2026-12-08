@@ -128,7 +128,7 @@ async function mount(root) {
   async function viaOnline(l, from, content, c, mine) {
     c.say('Sending to the online translator');
     const body = onlineRequest(content, l.code, from);
-    const res = await fetch('/api/translate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
+    const res = await fetch('/api/translate/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
     let data = {};
     try { data = await res.json(); } catch { /* handled below */ }
     if (mine !== run) return;

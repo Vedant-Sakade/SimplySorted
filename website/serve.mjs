@@ -11,7 +11,7 @@ const port = Number(process.env.PORT || 4321);
 
 http.createServer(async (req, res) => {
   // The online translator's helper, answered here the way the host would.
-  if (new URL(req.url, 'http://x').pathname === '/api/translate') {
+  if (/^\/api\/translate\/?$/.test(new URL(req.url, 'http://x').pathname)) {
     const chunks = [];
     for await (const c of req) chunks.push(c);
     const { default: handler } = await import('./api/translate.js');
