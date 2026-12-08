@@ -9,7 +9,17 @@ const rules = JSON.parse(fs.readFileSync(path.join(here, 'vercel.json'))).header
 const types = { html: 'text/html; charset=utf-8', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/manifest+json', png: 'image/png', svg: 'image/svg+xml', ttf: 'font/ttf', woff2: 'font/woff2', wasm: 'application/wasm', gz: 'application/gzip', txt: 'text/plain; charset=utf-8' };
 const port = Number(process.env.PORT || 4321);
 
-http.createServer((req, res) => {
+http.createServer(async (req, res) => {
+  // The online translator's helper, answered here the way the host would.
+  if (new URL(req.url, 'http://x').pathname === '/api/translate') {
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    const { default: handler } = await import('./api/translate.js');
+    const body = Buffer.concat(chunks);
+    const answer = await handler.fetch(new Request(`http://${req.headers.host}/api/translate`, { method: req.method, headers: req.headers, body: ['GET', 'HEAD'].includes(req.method) ? undefined : body }));
+    res.writeHead(answer.status, Object.fromEntries(answer.headers));
+    return res.end(Buffer.from(await answer.arrayBuffer()));
+  }
   let rel = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   let file = path.join(dist, rel);
   if (!file.startsWith(dist)) { res.writeHead(403); return res.end(); }
