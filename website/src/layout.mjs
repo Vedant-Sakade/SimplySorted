@@ -13,6 +13,8 @@ export function icon(name, cls = '') {
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const REPO = 'https://github.com/Vedant-Sakade/SimplySorted';
 // Where reports from visitors go. Shown on the site, so it is public.
+// The page people can use to say thanks.
+const SUPPORT = 'https://buymeacoffee.com/vedantsakade';
 const EMAIL = 'vedant.sakde@gmail.com';
 const mail = (subject, body) => `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}${body ? `&amp;body=${encodeURIComponent(body)}` : ''}`;
 const REPORT = tool => `Tool: ${tool}\n\nWhat I did:\n\nWhat happened:\n`;
@@ -57,7 +59,10 @@ ${body}
 <footer class="footer">
   <div class="spectrum" aria-hidden="true">${liveCategories.map(c => `<i data-hue="${c.hue}"></i>`).join('')}</div>
   <div class="footer-inner">
-    <p><strong>Simply Sorted.</strong> Your files and text stay in your browser.</p>
+    <div>
+      <p><strong>Simply Sorted.</strong> Your files and text stay in your browser.</p>
+      <p class="support">Free to use, with no ads. If it saved you time, you can say thanks. <a class="support-button" href="${SUPPORT}" target="_blank" rel="noopener noreferrer">${icon('coffee')}<span>Buy me a coffee</span></a></p>
+    </div>
     <nav aria-label="About"><a href="/privacy/">Privacy</a><a href="${REPO}">Source code</a><a href="/contact/">Report a problem</a></nav>
   </div>
 </footer>
@@ -189,7 +194,7 @@ export function settingsPage() {
 export function privacyPage() {
   return page({ path: '/privacy/', title: 'Privacy | Simply Sorted', description: 'Files stay on your device. No accounts and no analytics.',
     body: `<header class="page-head" data-hue="pine"><h1>Your files stay here</h1><p>The tools read your files and text inside this browser tab and make the results there too.</p></header>
-<section class="panel" data-hue="lake"><h2>What leaves your device</h2><p>Nothing you type or open, apart from requests you send with the HTTP client. Otherwise the browser only downloads this website's own pages, scripts and fonts. A security rule sent with the pages tells the browser to refuse connections to other sites. The one exception is the <a href="/tools/http-client/">HTTP client</a>: it sends the request you write to the address you type.</p><p>The company that hosts the site can see ordinary visit details such as your IP address, as with any website.</p><p>If you choose to <a href="/contact/">email me</a>, your address and what you write reach my Gmail inbox.</p></section>
+<section class="panel" data-hue="lake"><h2>What leaves your device</h2><p>Nothing you type or open, apart from requests you send with the HTTP client. Otherwise the browser only downloads this website's own pages, scripts and fonts. A security rule sent with the pages tells the browser to refuse connections to other sites. The one exception is the <a href="/tools/http-client/">HTTP client</a>: it sends the request you write to the address you type.</p><p>The company that hosts the site can see ordinary visit details such as your IP address, as with any website.</p><p>The <em>Buy me a coffee</em> button in the footer is an ordinary link. Nothing is sent to that site until you click it, and it opens in a new tab on Buy Me a Coffee, which has its own privacy policy.</p><p>If you choose to <a href="/contact/">email me</a>, your address and what you write reach my Gmail inbox.</p></section>
 <section class="panel" data-hue="ochre"><h2>What is saved</h2><p>In this browser only: your theme, starred tools, recently used tools, if left on, the names and sizes of files you opened, and the last draft of each business document with your details and logo. A file you drop on the home page is held briefly so the next tool can open it, then removed.</p><p><a href="/settings/">Erase it in Settings.</a></p></section>
 <section class="panel" data-hue="brick"><h2>What we do not do</h2><p>No accounts, no analytics, no advertising.</p></section>` });
 }

@@ -77,6 +77,11 @@ main:has(> .tool-head) { gap: var(--space-lg); }
 .footer a { color: var(--color-mast-ink); font-weight: 600; white-space: nowrap; }
 .footer a:hover { color: var(--hue-leaf); }
 .footer :focus-visible { outline-color: var(--hue-leaf); }
+.support { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); max-width: 46ch; }
+.footer a.support-button { text-decoration: none; display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; padding: var(--space-2xs) var(--space-md); background: var(--hue-ochre); color: var(--color-on-hue); border-radius: var(--radius-pill); transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-short) var(--ease-out); }
+.footer a.support-button:hover { background: var(--hue-leaf); color: var(--color-on-hue); transform: translateY(-1px); }
+.footer a.support-button:active { transform: translateY(1px) scale(0.97); }
+.footer a.support-button .icon { flex: none; }
 
 /* controls */
 .button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs); min-height: 40px; padding: var(--space-2xs) var(--space-md); background: var(--raised); border: 1px solid var(--line-2); border-radius: var(--radius-pill); font-weight: 600; cursor: pointer; text-decoration: none; transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
