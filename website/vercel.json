@@ -2,7 +2,6 @@
   "buildCommand": "node build.mjs",
   "outputDirectory": "dist",
   "trailingSlash": true,
-  "rewrites": [{ "source": "/api/translate/", "destination": "/api/translate" }],
   "headers": [
     {
       "source": "/((?!tools/http-client/).*)",
