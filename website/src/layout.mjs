@@ -63,7 +63,7 @@ ${body}
       <p><strong>Simply Sorted.</strong> Your files and text stay in your browser.</p>
       <p class="support">Free to use, with no ads. If it saved you time, you can say thanks. <a class="support-button" href="${SUPPORT}" target="_blank" rel="noopener noreferrer">${icon('coffee')}<span>Buy me a coffee</span></a></p>
     </div>
-    <nav aria-label="About"><a href="/privacy/">Privacy</a><a href="${REPO}">Source code</a><a href="/contact/">Report a problem</a></nav>
+    <nav aria-label="About"><a href="/privacy/">Privacy</a><a href="/faq/">FAQ</a><a href="${REPO}">Source code</a><a href="/contact/">Report a problem</a></nav>
   </div>
 </footer>
 </body>
@@ -93,6 +93,50 @@ function ribbon() {
   <div class="ribbon-view">${row(0)}${row(1)}</div>
   <button class="icon-button" type="button" data-ribbon aria-pressed="false" aria-label="Pause the moving list">${icon('pause', 'when-moving')}${icon('play', 'when-paused')}</button>
 </div>`;
+}
+
+// Questions people ask. The first four also sit on the home page.
+const FAQ = [
+  ['coffee', 'ochre', 'Is Simply Sorted really free?', 'Yes. There are no ads, no accounts and no locked features. There is a <em>Buy me a coffee</em> button if a tool saved you time, and using it is up to you.'],
+  ['download', 'leaf', 'Do I need to install anything?', 'No. Open a tool in your browser and use it, on a phone, tablet or computer.'],
+  ['file-check', 'lake', 'Will my original file be changed?', 'No. A result is a new file that you download. The file on your device is left as it was.'],
+  ['qr-code', 'clay', 'Do the QR codes and barcodes expire?', 'No. The code itself holds what you typed, so it does not depend on this site. A link inside one works only while that page exists, and a Wi-Fi code stops working if the password changes.'],
+  ['hard-drive', 'pine', 'Are my files uploaded anywhere?', 'No. Tools read your files and text inside this browser tab and make the results there. The one exception is the <a href="/tools/http-client/">HTTP request sender</a>, which sends the request you write to the address you type. <a href="/privacy/">How your data is handled</a>.'],
+  ['ruler', 'indigo', 'How big can a file be?', 'The main limit is the memory of your device, because the work happens there. A few tools also set a ceiling: converted and resized pictures, for example, stop at 16,000 pixels on a side.'],
+  ['image-off', 'rose', 'Why will my iPhone photo (HEIC) not open?', 'Some browsers, Chrome among them, cannot read HEIC. Export the photo as JPEG first. To have new photos saved that way, choose <em>Most Compatible</em> under Settings, Camera, Formats on the iPhone.'],
+  ['database', 'iris', 'What does the site remember about me?', 'Your theme, starred and recently used tools, the names of recent files if you leave that on, and what some tools keep for next time, such as an invoice draft with your logo. It stays in this browser, and you can <a href="/settings/">erase it in Settings</a>.'],
+  ['wrench', 'mulberry', 'Something is broken, or a tool is missing. What now?', '<a href="/contact/">Tell me by email</a>: which tool, what you did and what happened.'],
+];
+const questions = list => `<div class="faq">${list.map(([i, hue, q, a]) => `<details name="faq" data-hue="${hue}"><summary><i class="swatch">${icon(i)}</i><span>${q}</span>${icon('chevron-down', 'faq-mark')}</summary><div class="faq-answer"><p>${a}</p></div></details>`).join('')}</div>`;
+
+export function faqPage() {
+  return page({ path: '/faq/', title: 'Questions and answers | Simply Sorted', description: 'Price, privacy, file limits and other questions about Simply Sorted.',
+    body: `<header class="page-head" data-hue="lake"><h1>Questions and answers</h1></header>
+<section class="section">${questions(FAQ)}</section>` });
+}
+
+// The privacy promise on the home page, beside tools that help you keep things to yourself.
+const PRIVATE = ['password-generator', 'passphrase-generator', 'exif-remover', 'exif-viewer', 'text-redactor', 'encrypt-file'];
+const POINTS = [
+  ['hard-drive', 'Nothing uploaded', 'Your files and text are read and changed inside this browser tab.'],
+  ['user-round-x', 'No sign-up', 'Open a tool and use it. There is nothing to log in to.'],
+  ['eye-off', 'No analytics or ads', 'Nothing counts what you click or what you open.'],
+  ['shield-check', 'Other sites are blocked', 'Your browser is told to refuse connections elsewhere. Only the HTTP request sender is different, because sending is its job.'],
+];
+function local() {
+  const list = PRIVATE.map(id => tools.find(t => t.id === id)).filter(Boolean);
+  return `<section class="section local" data-hue="pine">
+  <div class="promise">
+    <h2>Nothing you open leaves your device.</h2>
+    <ul>${POINTS.map(([i, h, p]) => `<li>${icon(i)}<h3>${h}</h3><p>${p}</p></li>`).join('')}</ul>
+    <a class="button" href="/privacy/">How your data is handled</a>
+  </div>
+  <div class="private">
+    <h3>Privacy tools</h3>
+    ${grid(list)}
+    <a class="button" href="/security/">All ${toolsIn('security').length} privacy and security tools</a>
+  </div>
+</section>`;
 }
 
 export function home() {
@@ -133,6 +177,12 @@ ${ribbon()}
 <section class="section">
   <header class="section-head"><h2>Good places to start</h2></header>
   ${grid(starters, ' starters')}
+</section>
+${local()}
+<section class="section">
+  <header class="section-head"><h2>Common questions</h2></header>
+  ${questions(FAQ.slice(0, 4))}
+  <p><a class="button" href="/faq/">All questions and answers</a></p>
 </section>`,
   });
 }

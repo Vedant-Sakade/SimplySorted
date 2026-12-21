@@ -501,6 +501,40 @@ pre.block { margin: 0; padding: var(--space-sm) var(--space-md); background: var
 .groups details { border: 1px solid var(--line); border-radius: var(--r); background: var(--raised); padding: var(--space-xs) var(--space-sm); }
 .groups summary { cursor: pointer; font-weight: 600; }
 .groups ul { margin: var(--space-xs) 0 0; padding-left: var(--space-md); color: var(--mute); overflow-wrap: anywhere; }
+.faq { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); }
+.faq details { background: color-mix(in oklab, var(--fill) var(--tint), var(--raised)); border: 1px solid color-mix(in oklab, var(--fill) 62%, transparent); border-radius: var(--r-lg); transition: transform var(--dur-short) var(--ease-spring), box-shadow var(--dur-short) var(--ease-out), background-color var(--dur-long) var(--ease-out), color var(--dur-long) var(--ease-out); }
+.faq details:not([open]):hover { transform: translateY(calc(var(--space-2xs) * -1)); box-shadow: var(--lift); }
+.faq summary { display: flex; align-items: center; gap: var(--space-md); min-height: 104px; padding: var(--space-md) var(--space-lg); border-radius: inherit; list-style: none; cursor: pointer; font-size: var(--text-lg); font-weight: 600; line-height: 1.3; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq .swatch { width: 48px; height: 48px; }
+.faq .swatch .icon { width: 24px; height: 24px; }
+.faq-mark { margin-left: auto; transition: transform var(--dur-short) var(--ease-out); }
+.faq details[open] { background: var(--fill); color: var(--color-on-hue); }
+.faq details[open] .swatch { background: var(--color-on-hue); color: var(--fill); }
+.faq details[open] .faq-mark { transform: rotate(180deg); }
+.faq details[open] summary:focus-visible { outline-color: var(--color-on-hue); }
+.faq p { margin: 0; padding: 0 var(--space-lg) var(--space-lg); max-width: 65ch; line-height: 1.55; }
+.faq a { color: inherit; }
+.faq-answer { min-height: 0; overflow: hidden; }
+/* Opening and closing glide. Older browsers, and people who ask for less motion, get the answer at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .faq details::details-content { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-long) var(--ease-in-out), content-visibility var(--dur-long) allow-discrete; }
+  .faq details[open]::details-content { grid-template-rows: 1fr; }
+}
+@media (max-width: 30rem) { .faq summary { gap: var(--space-sm); min-height: 80px; padding: var(--space-sm) var(--space-md); font-size: var(--text-md); } .faq .swatch { width: 40px; height: 40px; } .faq p { padding: 0 var(--space-md) var(--space-md); } }
+.local { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+.promise { display: grid; gap: var(--space-lg); justify-items: start; align-content: space-between; padding: var(--space-xl); border-radius: var(--radius-card); background: var(--fill); color: var(--color-on-hue); }
+.promise h2 { font-size: var(--text-section); font-weight: 800; letter-spacing: -0.035em; line-height: 1.05; }
+.promise ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg); margin: 0; padding: 0; list-style: none; }
+.promise li { display: grid; gap: var(--space-2xs); align-content: start; font-size: var(--text-sm); line-height: 1.45; }
+.promise li .icon { width: 28px; height: 28px; }
+.promise h3 { font-size: var(--text-lg); font-weight: 800; }
+.promise .button { color: var(--ink); }
+.private { display: grid; gap: var(--space-sm); justify-items: start; align-content: start; }
+.private h3 { font-size: var(--text-title); font-weight: 800; }
+.private .grid { grid-template-columns: minmax(0, 1fr); justify-self: stretch; }
+@media (max-width: 60rem) { .local { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 30rem) { .promise { padding: var(--space-lg); } .promise ul { grid-template-columns: minmax(0, 1fr); } }
 .markup { overflow-wrap: anywhere; min-width: 0; }
 .markup > * { margin: 0 0 .7em; }
 .markup pre { background: var(--sunk); padding: var(--space-sm) var(--space-sm); border-radius: var(--r); overflow: auto; }
