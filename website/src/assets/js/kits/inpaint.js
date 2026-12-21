@@ -30,7 +30,8 @@ export function pickMark({ width, height, data }, mask) {
   const share = (list, colour, reach) => { const step = Math.max(1, list.length / 30000 | 0); let n = 0, of = 0; for (let k = 0; k < list.length; k += step, of++) if (apart(list[k], colour) <= reach) n++; return n / of; };
   let best = null, score = .03;
   for (const [n, r, g, b] of [...bins.values()].sort((a, c) => c[0] - a[0]).slice(0, 24)) {
-    const colour = [r / n, g / n, b / n], inside = share(painted, colour, 10), outside = share(around, colour, 10);
+    // "Around" is judged more loosely, or a shade of a gradient backdrop passes for the mark and the real mark gets copied.
+    const colour = [r / n, g / n, b / n], inside = share(painted, colour, 10), outside = share(around, colour, 30);
     // Flat colour: most of what is near it is very near it, unlike sky or stone.
     if (inside < .04 || inside > .75 || outside > inside * .3 || inside < share(painted, colour, 48) * .5) continue;
     if (inside - 2 * outside > score) { score = inside - 2 * outside; best = colour; }

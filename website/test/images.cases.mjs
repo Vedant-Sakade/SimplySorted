@@ -68,6 +68,17 @@ export default async ({ test, call, assert }) => {
     for (let y = 39; y < 80; y++) for (let x = 20; x < 100; x++) step = Math.max(step, Math.abs(picture.data[((y + 1) * W + x) * 4] - picture.data[(y * W + x) * 4]));
     assert.ok(step <= 4, `brightness jumps by ${step} from one row to the next`);
   });
+  await test('image repair: on a gradient, the lettering is picked and not a shade of the backdrop', async () => {
+    const W = 600, H = 400, shade = y => 200 - Math.round(y * .3), letter = (x, y) => y >= 180 && y <= 222 && x >= 200 && x < 394 && (x - 200) % 34 <= 22;
+    const picture = { width: W, height: H, data: Uint8ClampedArray.from({ length: W * H * 4 }, (_, i) => i % 4 === 3 ? 255 : letter((i >> 2) % W, (i >> 2) / W | 0) ? 255 : shade((i >> 2) / W | 0)) };
+    const mask = new Uint8Array(W * H);
+    for (let y = 155; y < 245; y++) for (let x = 150; x < 450; x++) mask[y * W + x] = 1;
+    const tight = pickMark(picture, mask);
+    await inpaint(picture, tight || mask);
+    let worst = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) worst = Math.max(worst, Math.abs(picture.data[(y * W + x) * 4] - shade(y)));
+    assert.ok(worst <= 12, `a pixel is ${worst} away from the backdrop`);
+  });
   await test('image geometry: straighten zoom, gradient angle and photo position', () => {
     const close = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
     assert.equal(coverZoom(400, 200, 0), 1);
