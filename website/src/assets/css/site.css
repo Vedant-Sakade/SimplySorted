@@ -307,6 +307,7 @@ main > [data-group] .card:nth-child(4n) { animation-delay: 150ms; }
 /* page and tool heads: a solid block of the family's colour */
 .page-head, .tool-head { background: var(--fill); color: var(--color-on-hue); border-radius: var(--r-xl); }
 .page-head { display: grid; gap: var(--space-md); padding: var(--space-xl); }
+.page-head.plain { background: none; color: var(--ink); padding: var(--space-md) 0 0; }
 .page-head h1 { font-size: var(--text-page); font-weight: 800; line-height: 1; letter-spacing: -0.04em; }
 .page-head p { max-width: 62ch; font-size: var(--text-lead); line-height: 1.45; }
 .page-head a, .tool-head a { color: var(--color-on-hue); }

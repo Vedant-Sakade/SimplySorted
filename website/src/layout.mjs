@@ -111,7 +111,7 @@ const questions = list => `<div class="faq">${list.map(([i, hue, q, a]) => `<det
 
 export function faqPage() {
   return page({ path: '/faq/', title: 'Questions and answers | Simply Sorted', description: 'Price, privacy, file limits and other questions about Simply Sorted.',
-    body: `<header class="page-head" data-hue="lake"><h1>Questions and answers</h1></header>
+    body: `<header class="page-head plain"><h1>Questions and answers</h1></header>
 <section class="section">${questions(FAQ)}</section>` });
 }
 
