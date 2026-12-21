@@ -379,6 +379,12 @@ main > .panel { align-content: start; }
 .headline > :not(b) { color: var(--mute); }
 .frame { width: 100%; min-height: 320px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--sheet); }
 .stage { display: grid; place-items: center; min-height: 240px; padding: var(--space-lg); border-radius: var(--r); border: 1px solid var(--line); overflow: hidden; }
+.copies { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
+.copies button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3xs) var(--space-sm); align-items: center; width: 100%; min-height: 60px; padding: var(--space-xs) var(--space-md); text-align: left; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; }
+.copies button:hover { border-color: var(--line-2); background: var(--sunk); }
+.copies small, .copies span { color: var(--mute); font-size: 12.5px; }
+.copies b { grid-column: 1; font-weight: 400; font-size: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.copies span { grid-column: 2; grid-row: 1 / span 2; font-weight: 600; }
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
 .swatches button { display: grid; width: 100%; gap: var(--space-xs); padding: 0 0 var(--space-xs); background: var(--raised); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; cursor: pointer; font-family: var(--mono); font-size: 12px; }
 .swatches span { display: block; height: 56px; }
@@ -624,10 +630,11 @@ dialog.palette::backdrop { background: var(--scrim); }
   .tabs a { font-size: var(--text-xs); }
   .box { padding: var(--space-sm); }
   .page-head { padding: var(--space-lg) var(--space-md); }
-  .tool-head { padding: var(--space-md); gap: var(--space-sm); flex-wrap: wrap; }
-  .tool-head > .swatch { width: 48px; height: 48px; border-radius: 14px; }
-  .tool-head > div { order: 3; flex-basis: 100%; }
-  .tool-head .icon-button { margin-left: auto; }
+  /* On a phone the tool itself should be on the first screen, so its title block stays short. */
+  .tool-head { padding: var(--space-sm) var(--space-md); gap: var(--space-sm); border-radius: var(--r-lg); }
+  .tool-head > .swatch { display: none; }
+  .tool-head h1 { font-size: var(--text-title); }
+  .tool-head p:not(.crumb) { font-size: var(--text-sm); }
   .starters { grid-template-columns: minmax(0, 1fr); }
   .kinds a { min-height: 196px; padding: var(--space-md); }
   .kinds p { font-size: var(--text-xs); }

@@ -57,15 +57,16 @@ export default async ({ test, call, assert }) => {
   await is('equation', 'latex-editor', { text: 'x^2' }, o => assert.match(o.text, /<msup><mi>x<\/mi><mn>2<\/mn><\/msup>/));
   await test('latex-editor: reports a mistake', () => assert.rejects(call('latex-editor', { text: '\\frac{' }), /Cannot read/));
 
-  await eq('bold', 'bold-text-generator', { text: 'Ab1' }, '𝗔𝗯𝟭\n𝐀𝐛𝟏\n𝘼𝙗𝟭');
-  await eq('cursive holes', 'cursive-text-generator', { text: 'Be' }, 'ℬℯ\n𝓑𝓮');
+  await is('bold', 'bold-text-generator', { text: 'Ab1' }, o => assert.deepEqual(o.copies.map(c => c[1]), ['𝗔𝗯𝟭', '𝐀𝐛𝟏', '𝘼𝙗𝟭']));
+  await is('cursive holes', 'cursive-text-generator', { text: 'Be' }, o => assert.deepEqual(o.copies.map(c => c[1]), ['ℬℯ', '𝓑𝓮']));
   await eq('small caps', 'small-caps-text', { text: 'abc' }, 'ᴀʙᴄ');
-  await eq('bubbles', 'bubble-text', { text: 'Ab0' }, 'Ⓐⓑ⓪\n🅐🅑⓿\n🄰🄱0');
+  await is('bubbles', 'bubble-text', { text: 'Ab0' }, o => assert.deepEqual(o.copies.map(c => c[1]), ['Ⓐⓑ⓪', '🅐🅑⓿', '🄰🄱0']));
+  await eq('the other direction', 'fancy-text-generator', { text: '𝗔𝗯𝟭', way: 'plain' }, 'Ab1');
   await eq('strike', 'strikethrough-text', { text: 'ab' }, 'a̶b̶');
   await eq('flip', 'upside-down-text', { text: 'ab\ncd' }, 'pɔ\nqɐ');
   await eq('plain again', 'fancy-to-plain-text', { text: '𝗦𝗶𝗺 ℬℯ Ⓐ o̶k ｆａ ᴀʙ' }, 'Sim Be A ok fa ab');
   await test('fancy-text-generator: every style converts back', async () => {
     const out = await call('fancy-text-generator', { text: 'hello' });
-    for (const [name, value] of out.table.rows.slice(0, 12)) assert.equal((await call('fancy-to-plain-text', { text: value })).toLowerCase(), 'hello', name);
+    for (const [name, value] of out.copies.slice(0, 12)) assert.equal((await call('fancy-to-plain-text', { text: value })).toLowerCase(), 'hello', name);
   });
 };

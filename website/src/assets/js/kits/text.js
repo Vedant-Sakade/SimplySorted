@@ -174,7 +174,7 @@ export const plain = s => {
 };
 const styled = (id, icon, name, desc, names) => text(id, icon, name, desc, 'Simply Sorted 2026', s => names.length === 1
   ? style(s, styles[names[0]])
-  : { files: undefined, table: undefined, text: names.map(n => style(s, styles[n])).join('\n'), name: `${id}.txt` }, { label: 'Your text', prose: true });
+  : { copies: names.map(n => [n, style(s, styles[n])]), name: `${id}.txt` }, { label: 'Your text', prose: true });
 
 const LOREM = 'lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat duis aute irure in reprehenderit voluptate velit esse cillum eu fugiat nulla pariatur excepteur sint occaecat cupidatat non proident sunt culpa qui officia deserunt mollit anim id est laborum'.split(' ');
 const loremSentence = () => { const n = 6 + randomBelow(10); const w = Array.from({ length: n }, () => pick(LOREM)); if (n > 9) w[3 + randomBelow(3)] += ','; return cap(w[0]) + ' ' + w.slice(1).join(' ') + '.'; };
@@ -360,7 +360,9 @@ export default [
   text('markdown-link-extractor', 'external-link', 'Markdown link extractor', 'List the links and images in a Markdown file.', '[Docs](https://example.com/docs) ![Logo](logo.png) [ref link][a]\n\n[a]: https://example.org', s => { const rows = links(s); return rows.length ? { table: { head: ['Kind', 'Text', 'Address'], rows, name: 'links.csv' } } : { note: 'No links found.' }; }, { label: 'Markdown' }),
   text('markdown-formatter', 'wand-sparkles', 'Markdown formatter', 'Even out headings, list marks and blank lines.', '#Title\n* one\n* two   \n\n\n\n##  Next ##\ntext', formatMarkdown, { label: 'Markdown' }),
 
-  text('fancy-text-generator', 'sparkles', 'Fancy text generator', 'Your words in many Unicode letter styles, ready to copy.', 'Simply Sorted', s => ({ table: { head: ['Style', 'Text'], rows: [...Object.keys(styles).map(n => [n, style(s, styles[n])]), ['Struck through', strike(s)], ['Underlined', strike(s, '̲')], ['Upside down', upsideDown(s)]] }, text: Object.keys(styles).map(n => style(s, styles[n])).join('\n'), name: 'fancy-text.txt' }), { label: 'Your text', prose: true, accept: null, help: 'Screen readers often cannot read these letters, so use them sparingly.' }),
+  text('fancy-text-generator', 'sparkles', 'Fancy text generator', 'Your words in many Unicode letter styles, ready to copy.', 'Simply Sorted',
+    (s, v) => v.way === 'plain' ? plain(s) : { copies: [...Object.keys(styles).map(n => [n, style(s, styles[n])]), ['Struck through', strike(s)], ['Underlined', strike(s, '̲')], ['Upside down', upsideDown(s)]], name: 'fancy-text.txt' },
+    { label: 'Your text', prose: true, accept: null, stack: true, rows: 3, fields: [sel('way', 'Direction', [['style', 'Style my text'], ['plain', 'Back to plain text']])], help: 'Tap a style to copy it. Screen readers often cannot read these letters, so use them sparingly.' }),
   styled('bold-text-generator', 'bold', 'Bold text generator', 'Bold-looking letters you can paste where formatting is not allowed.', ['Bold', 'Bold serif', 'Bold italic']),
   styled('italic-text-generator', 'italic', 'Italic text generator', 'Slanted letters you can paste anywhere.', ['Italic', 'Italic serif', 'Bold italic']),
   styled('cursive-text-generator', 'signature', 'Cursive text generator', 'Handwriting-style Unicode letters.', ['Cursive', 'Bold cursive']),

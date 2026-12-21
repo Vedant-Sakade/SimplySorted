@@ -309,6 +309,19 @@ export function render(out, result, def = {}) {
     const csv = () => [head, ...rows].filter(Boolean).map(row => row.map(csvCell).join(',')).join('\n');
     if (r.text == null) parts.push(el('div', { class: 'row' }, copyButton(csv, 'Copy as CSV'), saveButton('Download CSV', () => new Blob([csv()], { type: 'text/csv' }), name || `${def.id}.csv`)));
   }
+  if (r.copies) {
+    // One result per line, each copied with one tap.
+    parts.push(el('ul', { class: 'copies' }, ...r.copies.map(([label, value]) => {
+      const mark = el('span', {}, 'Copy');
+      const row = el('button', { type: 'button', 'data-copy': true, 'aria-label': `Copy ${label}`, disabled: !value, onclick: async () => {
+        try { await navigator.clipboard.writeText(value); mark.textContent = 'Copied'; }
+        catch { mark.textContent = 'Could not copy'; }
+        setTimeout(() => { mark.textContent = 'Copy'; }, 1400);
+      } }, el('small', {}, label), mark, el('b', {}, value));
+      return el('li', {}, row);
+    })));
+    if (r.name && r.copies.some(([, value]) => value)) parts.push(el('div', { class: 'row' }, saveButton('Download all', () => new Blob([r.copies.map(([label, value]) => `${label}: ${value}`).join('\n')], { type: 'text/plain' }), r.name)));
+  }
   if (r.text != null) {
     const text = String(r.text);
     const box = el('textarea', { class: `input${def.prose ? '' : ' mono'}${r.short || (!text.includes('\n') && text.length < 160) ? ' short' : ''}`, readonly: true, 'aria-label': 'Output', 'data-output': true, rows: r.short ? 3 : Math.min(16, Math.max(3, text.split('\n').length + 1)) });

@@ -1,5 +1,6 @@
 // Behaviour shared by every page: theme, search, favorites, recent, settings and the drop box.
 import { favorites, recent, handoff, eraseEverything } from './store.js';
+import { words, matches, rank } from './search.js';
 import { CATEGORIES, categoryOf, extension } from './types.js';
 import { el, size, toolList, chooseFiles, accepts } from './ui.js';
 
@@ -43,19 +44,9 @@ async function openSearch() {
     const [tools, art] = await Promise.all([toolList(), icons()]);
     let selected = 0;
     const draw = () => {
-      const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
-      const fav = favorites.list();
-      const query = words.join(' ');
-      const hits = tools.map(t => {
-        const name = t.name.toLowerCase(), all = `${name} ${t.id.replace(/-/g, ' ')} ${t.catName} ${t.desc} ${t.keywords}`.toLowerCase();
-        if (!words.every(w => all.includes(w))) return null;
-        const exact = name === query ? 40 : query && name.startsWith(query) ? 12 : 0;
-        return { t, score: exact + words.filter(w => name.includes(w)).length * 4 + (fav.includes(t.id) ? 3 : 0) - name.length / 100 };
-      }).filter(Boolean);
-      if (words.length || fav.length) hits.sort((a, b) => b.score - a.score);
-      hits.splice(40);
+      const hits = rank(tools, input.value, favorites.list());
       selected = 0;
-      list.replaceChildren(...(hits.length ? hits.map(({ t }, i) => el('li', {},
+      list.replaceChildren(...(hits.length ? hits.map((t, i) => el('li', {},
         el('a', { href: `/tools/${t.id}/`, 'data-hue': t.hue, 'aria-selected': String(i === 0) }, swatch(art[t.icon]), el('span', {}, t.name, el('small', {}, t.desc))))) : [el('li', { class: 'hint' }, 'No tool matches that yet.')]));
     };
     input.addEventListener('input', draw);
@@ -137,12 +128,12 @@ if (library) (async () => {
 /* filtering a long list on the page */
 const filter = $('[data-filter]');
 if (filter) filter.addEventListener('input', () => {
-  const words = filter.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const typed = words(filter.value);
   let any = false;
   for (const group of $$('[data-group]')) {
     let here = false;
     for (const item of $$('.card', group)) {
-      const hit = words.every(w => item.textContent.toLowerCase().includes(w));
+      const hit = matches(typed, item.textContent.toLowerCase());
       item.hidden = !hit; here ||= hit;
     }
     group.hidden = !here; any ||= here;
@@ -247,10 +238,10 @@ if (box) {
     const more = rest.length ? el('details', { class: 'pick-more' }, el('summary', {}, `Show ${rest.length} more tools`), el('ul', {}, ...rest.map(t => item(t, false)))) : null;
     const none = el('p', { class: 'hint', role: 'status', hidden: true }, 'No tool here matches that word.');
     search.addEventListener('input', () => {
-      const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const typed = words(search.value);
       let any = false;
-      for (const li of $$('li', sheet)) { li.hidden = !words.every(w => li.dataset.words.includes(w)); any ||= !li.hidden; }
-      if (more) more.open = words.length > 0;
+      for (const li of $$('li', sheet)) { li.hidden = !matches(typed, li.dataset.words); any ||= !li.hidden; }
+      if (more) more.open = typed.length > 0;
       none.hidden = any;
     });
     search.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $$('li', sheet).find(li => !li.hidden)?.firstChild.click(); } });
