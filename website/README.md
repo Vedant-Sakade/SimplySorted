@@ -1,6 +1,6 @@
 # Simply Sorted, the website
 
-548 small tools for pictures, PDFs, data, code, writing, design, files, everyday sums, business papers,
+550 small tools for pictures, PDFs, data, code, writing, design, files, everyday sums, business papers,
 social media, security, audio and video. They run inside the browser. Files are not uploaded.
 
 ## Run it

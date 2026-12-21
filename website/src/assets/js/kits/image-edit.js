@@ -1,7 +1,8 @@
-// Pictures you work on with the pointer: cropping and hiding parts of them.
+// Pictures you work on with the pointer: cropping, hiding and removing parts of them.
 import { image, open, flatten, canvasOf, brush, blobOf, straighten } from './imagekit.js';
 import { RATIOS } from './image-batch.js';
 import * as P from './pixels.js';
+import { inpaint, pickMark } from './inpaint.js';
 import { el, dropZone, field, save, baseName } from '../ui.js';
 
 const choose = (id, choices, value) => { const s = el('select', { class: 'input', 'data-id': id }, ...choices.map(([v, t]) => el('option', { value: v }, t))); if (value !== undefined) s.value = value; return s; };
@@ -140,8 +141,63 @@ function hider(root, startMode) {
   }
 }
 
+function eraser(root) {
+  const size = el('input', { type: 'range', min: 8, max: 150, value: 36, 'data-id': 'brush' });
+  const what = choose('what', [['mark', 'Just the lettering or logo'], ['all', 'Everything painted']]);
+  const format = choose('format', [['png', 'PNG'], ['jpg', 'JPG'], ['webp', 'WebP']]);
+  let marks = null, last = null, painted = false, working = false, history = [];
+  const remove = button('Remove what is painted', async () => {
+    working = true; refresh(); b.say('Removing…');
+    try {
+      await new Promise(res => setTimeout(res, 30));
+      const { width: W, height: H } = b.state.base, before = b.state.base;
+      const after = canvasOf(W, H), g = brush(after); g.drawImage(before, 0, 0);
+      const img = g.getImageData(0, 0, W, H), alpha = brush(marks).getImageData(0, 0, W, H).data, mask = new Uint8Array(W * H);
+      for (let i = 0; i < mask.length; i++) mask[i] = alpha[i * 4 + 3] > 20 ? 1 : 0;
+      const tight = what.value === 'mark' ? pickMark(img, mask) : null;
+      await inpaint(img, tight || mask, () => new Promise(res => setTimeout(res)));
+      g.putImageData(img, 0, 0);
+      if (b.state.base !== before) return;
+      history = [...history.slice(-1), before]; b.state.base = after;
+      wipe(); b.say(what.value === 'all' ? 'Done. Paint over anything left and remove again.'
+        : tight ? 'Done: only the mark was rebuilt. If an outline is left, paint over it and remove again.'
+        : 'No single mark colour stood out, so all the paint was rebuilt. If it looks patchy, press Undo and trace the mark with a small brush.');
+    } catch (error) { b.say(error.message, true); }
+    finally { working = false; refresh(); }
+  }, true);
+  const undo = button('Undo', () => { b.state.base = history.pop(); b.say(''); refresh(); });
+  const clear = button('Clear paint', () => { wipe(); refresh(); });
+  const download = button('Download', async () => {
+    try { save(await blobOf(b.state.base, format.value), `${baseName(b.state.file.name)}-cleaned.${format.value}`); }
+    catch (error) { b.say(error.message, true); }
+  });
+  const b = board(root, {
+    title: 'Drop a picture',
+    controls: [field('Brush size', size), field('Take out', what), el('div', { class: 'row' }, remove, undo, clear), field('Save as', format), el('div', { class: 'row' }, download),
+      el('p', { class: 'hint' }, 'Solid lettering: paint loosely over it. See-through marks: use a small brush and trace them. A big mark across a face will still show. Please clean only your own pictures, or ones whose owner has said yes.')],
+    onPicture: () => { history = []; marks = canvasOf(b.canvas.width, b.canvas.height); painted = false; refresh(); },
+    onDrag: (phase, from, to) => {
+      if (working) return;
+      const g = brush(marks);
+      g.strokeStyle = '#ff3d7f'; g.lineCap = g.lineJoin = 'round'; g.lineWidth = Number(size.value) * Math.max(b.canvas.width, b.canvas.height) / 1000;
+      g.beginPath();
+      const start = phase === 'start' ? from : last;
+      g.moveTo(start.x, start.y); g.lineTo(to.x, to.y); g.stroke();
+      last = to; painted = true; refresh();
+    },
+  });
+  function wipe() { brush(marks).clearRect(0, 0, marks.width, marks.height); painted = false; }
+  function refresh() {
+    const g = brush(b.canvas); g.clearRect(0, 0, b.canvas.width, b.canvas.height); g.drawImage(b.state.base, 0, 0);
+    g.globalAlpha = .55; g.drawImage(marks, 0, 0); g.globalAlpha = 1;
+    remove.disabled = working || !painted; clear.disabled = working || !painted; undo.disabled = working || !history.length; download.disabled = working;
+    b.told.textContent = 'Paint over the watermark, date stamp or object, a little past its edges.';
+  }
+}
+
 export default [
   image('image-crop', 'crop', 'Crop image', 'Drag a box over a picture and keep what is inside.', { mount: cropper }),
   image('image-redact', 'square-dashed', 'Redact image', 'Black out names, numbers and faces before sharing.', { mount: root => hider(root, 'solid') }),
+  image('image-watermark-remover', 'eraser', 'Watermark remover', 'Paint over a logo, date stamp or object and fill it in from the picture around it.', { mount: eraser, keywords: 'remove object erase inpaint logo date stamp' }),
   image('image-pixelate', 'grid-3x3', 'Pixelate image', 'Pixelate or blur chosen parts of a picture.', { mount: root => hider(root, 'pixelate') }),
 ];

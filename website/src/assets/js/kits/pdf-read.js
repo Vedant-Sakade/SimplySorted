@@ -22,7 +22,7 @@ async function inside(f) {
 const lookup = (L, dict, key) => dict?.lookup?.(L.PDFName.of(key));
 const nameOf = value => value ? String(value).replace(/^\//, '').replace(/#([0-9a-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))) : '';
 const dictOf = (L, o) => o instanceof L.PDFDict ? o : o?.dict instanceof L.PDFDict ? o.dict : null;
-function decoded(L, stream) {
+export function decoded(L, stream) {
   try { return stream instanceof L.PDFRawStream ? L.decodePDFRawStream(stream).decode() : stream.getContents(); }
   catch { return new Uint8Array(0); }
 }

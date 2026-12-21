@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="58 60 482 482" width="512" height="512">
 <g transform="translate(300 300) scale(1.2) translate(-249 -303)"><g transform="translate(600 0) scale(-1 1)">
 <g stroke="#111411" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none">
+<path d="M188 264 C206 200 380 190 420 302 L300 350 Z" fill="#ffffff" stroke="none"/>
 <path d="M186 262 C162 318 160 392 204 438 C250 486 346 484 392 432 C420 400 426 350 418 300" fill="#ffffff"/>
 <path d="M430 232 C476 208 530 238 524 290 C540 336 498 376 456 358 C420 350 404 262 430 232 Z" fill="#111411"/>
 <path d="M170 284 C146 214 196 138 296 136 C404 130 482 208 464 296 C458 332 444 354 424 362 C430 330 416 308 392 310 C398 282 384 262 362 256 C320 270 252 262 226 226 C218 258 198 280 170 284 Z" fill="#111411"/>

@@ -43,6 +43,32 @@ export default async context => {
   const near = (a, b, slack = 2) => assert.ok(Math.abs(a - b) <= slack, `${a} is not near ${b}`);
   const MM = 72 / 25.4;
 
+  await test('pdf-watermark-remover: takes out our own stamp and keeps the page', async () => {
+    const marked = await call('pdf-watermark', { files: await sample(['Alpha', 'Beta'], { rotate: [90, 0] }), text: 'SECRET' });
+    const input = asFile(await bytesOf(marked));
+    assert.match((await texts(await bytesOf(marked)))[0], /SECRET/);
+    for (const options of [{ slanted: false }, { faint: false }]) {
+      const out = await call('pdf-watermark-remover', { files: input, ...options });
+      assert.deepEqual((await texts(await bytesOf(out))).map(t => t.trim()), ['Alpha', 'Beta']);
+    }
+    assert.match((await call('pdf-watermark-remover', { files: input, faint: false, slanted: false })).note, /No watermark/);
+    assert.match((await call('pdf-watermark-remover', { files: await sample(['Alpha']) })).note, /No watermark/);
+  });
+  await test('pdf-watermark-remover: marked watermarks, forms and notes', async () => {
+    const tagged = await sample(['Alpha'], { extra: async (doc, font) => {
+      const page = doc.getPages()[0];
+      page.pushOperators(L.PDFOperator.of('BDC', [PDFName.of('Artifact'), '<< /Subtype /Watermark >>']));
+      page.drawText('MARKED', { x: 40, y: 300, size: 30, font });
+      page.pushOperators(L.PDFOperator.of('EMC'));
+      const stamp = await PDFDocument.create(), other = stamp.addPage([200, 80]);
+      other.drawText('WRAPPED', { x: 10, y: 30, size: 20, font: await stamp.embedFont(StandardFonts.Helvetica), opacity: .3 });
+      page.drawPage(await doc.embedPage(other), { x: 40, y: 100 });
+      page.node.set(PDFName.of('Annots'), doc.context.obj([doc.context.register(doc.context.obj({ Type: 'Annot', Subtype: 'Watermark', Rect: [0, 0, 10, 10] }))]));
+    } });
+    const out = await call('pdf-watermark-remover', { files: tagged });
+    assert.equal((await texts(await bytesOf(out)))[0].trim(), 'Alpha');
+    assert.equal(out.rows[0][1], 3);
+  });
   await test('pdf: page lists', () => {
     assert.deepEqual(pagesOf('all', 3), [0, 1, 2]);
     assert.deepEqual(pagesOf('odd', 5), [0, 2, 4]);

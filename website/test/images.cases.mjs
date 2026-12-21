@@ -1,4 +1,5 @@
 import * as P from '../src/assets/js/kits/pixels.js';
+import { inpaint, pickMark } from '../src/assets/js/kits/inpaint.js';
 import { cropBox, sizeFor } from '../src/assets/js/kits/image-batch.js';
 import { coverZoom } from '../src/assets/js/kits/imagekit.js';
 import { framed } from '../src/assets/js/kits/social.js';
@@ -31,6 +32,41 @@ export default async ({ test, call, assert }) => {
     assert.ok(220 - tone(light, { highlights: -80 })[0] > 40 - tone(dark, { highlights: -80 })[0]);
     assert.ok(tone([150, 120, 120, 255], { vibrance: 100 })[0] - 150 > 0);
     assert.ok(tone([100, 100, 100, 255], { tint: 60 })[1] < 100);
+  });
+  await test('image repair: a painted block is rebuilt from the pattern around it', async () => {
+    const stripes = () => img(96, ...Array.from({ length: 96 * 64 }, (_, i) => i % 96 % 16 < 8 ? white : black));
+    const picture = stripes(), mask = new Uint8Array(96 * 64);
+    for (let y = 24; y < 40; y++) for (let x = 36; x < 60; x++) { mask[y * 96 + x] = 1; picture.data.set(red, (y * 96 + x) * 4); }
+    assert.equal(await inpaint(picture, mask), true);
+    assert.deepEqual([...picture.data], [...stripes().data]);
+    assert.equal(await inpaint(picture, new Uint8Array(96 * 64)), false);
+    await assert.rejects(inpaint(picture, new Uint8Array(96 * 64).fill(1)), /Too much/);
+  });
+  await test('image repair: a rough scribble is narrowed to the lettering under it', async () => {
+    const W = 200, H = 120, ground = (x, y) => [40 + x % 7 * 6, 90 + y % 5 * 8, 60 + (x + y) % 9 * 5, 255];
+    const picture = img(W, ...Array.from({ length: W * H }, (_, i) => ground(i % W, i / W | 0)));
+    const mask = new Uint8Array(W * H), letter = (x, y) => y >= 50 && y < 70 && x >= 60 && x < 140 && x % 20 < 8;
+    for (let y = 40; y < 80; y++) for (let x = 40; x < 160; x++) { mask[y * W + x] = 1; if (letter(x, y)) picture.data.set(white, (y * W + x) * 4); }
+    const tight = pickMark(picture, mask);
+    assert.ok(tight, 'the white lettering was not found');
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (letter(x, y)) assert.equal(tight[y * W + x], 1);
+    assert.ok(tight.reduce((a, b) => a + b, 0) < mask.reduce((a, b) => a + b, 0) * .75, 'nearly everything painted would be rebuilt');
+    assert.equal(pickMark(flat(W, H, green), mask), null);
+  });
+  await test('image repair: a big mark on a big picture leaves nothing of it behind', async () => {
+    const W = 700, H = 600, plain = () => ({ width: W, height: H, data: Uint8ClampedArray.from({ length: W * H * 4 }, (_, i) => green[i % 4]) }), picture = plain(), mask = new Uint8Array(W * H);
+    for (let y = 80; y < 520; y++) for (let x = 100; x < 600; x++) { mask[y * W + x] = 1; picture.data.set(red, (y * W + x) * 4); }
+    await inpaint(picture, mask);
+    assert.deepEqual(picture.data, plain().data);
+  });
+  await test('image repair: shading that runs across a hole meets without a hard line', async () => {
+    const W = 120, H = 120, picture = img(W, ...Array.from({ length: W * H }, (_, i) => { const v = 40 + (i / W | 0); return [v, v, v, 255]; }));
+    const mask = new Uint8Array(W * H);
+    for (let y = 40; y < 80; y++) for (let x = 20; x < 100; x++) { mask[y * W + x] = 1; picture.data.set(red, (y * W + x) * 4); }
+    await inpaint(picture, mask);
+    let step = 0;
+    for (let y = 39; y < 80; y++) for (let x = 20; x < 100; x++) step = Math.max(step, Math.abs(picture.data[((y + 1) * W + x) * 4] - picture.data[(y * W + x) * 4]));
+    assert.ok(step <= 4, `brightness jumps by ${step} from one row to the next`);
   });
   await test('image geometry: straighten zoom, gradient angle and photo position', () => {
     const close = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-9);

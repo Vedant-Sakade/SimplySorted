@@ -2,6 +2,7 @@
 import { line, num, sel, check, color, range, date, file, whole, plural } from './f.js';
 import { pdf, one, many, pageField, pageText, load, toBlob, made, named, pagesOf, frame, sides, writeAt, typesetter, fontFile, spotField, rgbOf, pdfLib, embedUpright, sheetField, SHEETS, MM, FAMILIES, SPOTS } from './pdfcore.js';
 import { baseName, size, uniqueName } from '../ui.js';
+import { remover } from './pdf-marks.js';
 
 const textBits = () => [range('size', 'Text size, points', 11, 4, 72, 1, { limit: 200 }), color('colour', 'Colour', '#222a26'), range('margin', 'Distance from the edge, mm', 10, 0, 50, 1, { limit: 200 }), sel('family', 'Lettering', FAMILIES)];
 const style = async v => ({ size: whole(Math.round(v.size), 'the text size', 4, 200), margin: v.margin * MM, color: await rgbOf(v.colour) });
@@ -122,6 +123,16 @@ export default [
           if (logo) page.drawImage(logo, { ...common, width: w, height: h }); else page.drawText(text, { ...common, size: px, font, color: await rgbOf(v.colour) });
         }
       });
+    },
+  }),
+  pdf('pdf-watermark-remover', 'eraser', 'Remove PDF watermark', 'Take out the watermarks that PDF software added.', {
+    fields: [one(), check('faint', 'See-through text and pictures', true), check('slanted', 'Slanted text, like a diagonal DRAFT', true), check('stamps', 'Stamps and approval marks', false)],
+    manual: true, button: 'Remove the watermark', help: 'Anything a program labelled as a watermark always comes out. Writing baked into a scan is part of the picture, so it stays. Work on your own files, or ask the owner first.',
+    keywords: 'unwatermark delete draft confidential stamp',
+    run: async v => {
+      const doc = await load(v.files), { found, changed } = await remover(doc, await pdfLib(), v);
+      if (!found) return { note: 'No watermark was found among the things a program adds, so no new file was made. A mark inside a scanned page is out of reach here.' };
+      return made(await toBlob(doc), named(v.files, 'no-watermark'), [['Watermark pieces removed', found], ['Pages changed', `${changed} of ${doc.getPageCount()}`]], { after: 'Look through the result before you use it.' });
     },
   }),
   pdf('pdf-page-numbers', 'list-ordered', 'Add page numbers', 'Number the pages, wherever and however you like.', {
