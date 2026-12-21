@@ -115,26 +115,21 @@ export function faqPage() {
 <section class="section">${questions(FAQ)}</section>` });
 }
 
-// The privacy promise on the home page, beside tools that help you keep things to yourself.
-const PRIVATE = ['password-generator', 'passphrase-generator', 'exif-remover', 'exif-viewer', 'text-redactor', 'encrypt-file'];
+// The privacy promise on the home page.
 const POINTS = [
   ['hard-drive', 'Nothing uploaded', 'Your files and text are read and changed inside this browser tab.'],
   ['user-round-x', 'No sign-up', 'Open a tool and use it. There is nothing to log in to.'],
   ['eye-off', 'No analytics or ads', 'Nothing counts what you click or what you open.'],
-  ['shield-check', 'Other sites are blocked', 'Your browser is told to refuse connections elsewhere. Only the HTTP request sender is different, because sending is its job.'],
+  ['shield-check', 'Other sites are blocked', 'Your browser is told to refuse connections elsewhere. The one exception is the HTTP request sender.'],
 ];
-function local() {
-  const list = PRIVATE.map(id => tools.find(t => t.id === id)).filter(Boolean);
-  return `<section class="section local" data-hue="pine">
-  <div class="promise">
-    <h2>Nothing you open leaves your device.</h2>
+function promise() {
+  return `<section class="section">
+  <div class="promise" data-hue="pine">
+    <div class="promise-head">
+      <h2>Nothing you open leaves your device.</h2>
+      <a class="button" href="/privacy/">How your data is handled</a>
+    </div>
     <ul>${POINTS.map(([i, h, p]) => `<li>${icon(i)}<h3>${h}</h3><p>${p}</p></li>`).join('')}</ul>
-    <a class="button" href="/privacy/">How your data is handled</a>
-  </div>
-  <div class="private">
-    <h3>Privacy tools</h3>
-    ${grid(list)}
-    <a class="button" href="/security/">All ${toolsIn('security').length} privacy and security tools</a>
   </div>
 </section>`;
 }
@@ -178,7 +173,7 @@ ${ribbon()}
   <header class="section-head"><h2>Good places to start</h2></header>
   ${grid(starters, ' starters')}
 </section>
-${local()}
+${promise()}
 <section class="section">
   <header class="section-head"><h2>Common questions</h2></header>
   ${questions(FAQ.slice(0, 4))}

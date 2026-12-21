@@ -522,19 +522,16 @@ pre.block { margin: 0; padding: var(--space-sm) var(--space-md); background: var
   .faq details[open]::details-content { grid-template-rows: 1fr; }
 }
 @media (max-width: 30rem) { .faq summary { gap: var(--space-sm); min-height: 80px; padding: var(--space-sm) var(--space-md); font-size: var(--text-md); } .faq .swatch { width: 40px; height: 40px; } .faq p { padding: 0 var(--space-md) var(--space-md); } }
-.local { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
-.promise { display: grid; gap: var(--space-lg); justify-items: start; align-content: space-between; padding: var(--space-xl); border-radius: var(--radius-card); background: var(--fill); color: var(--color-on-hue); }
-.promise h2 { font-size: var(--text-section); font-weight: 800; letter-spacing: -0.035em; line-height: 1.05; }
-.promise ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg); margin: 0; padding: 0; list-style: none; }
-.promise li { display: grid; gap: var(--space-2xs); align-content: start; font-size: var(--text-sm); line-height: 1.45; }
-.promise li .icon { width: 28px; height: 28px; }
+.promise { display: grid; gap: var(--space-xl); padding: var(--space-2xl) var(--space-xl) var(--space-xl); border-radius: var(--r-xl); background: var(--fill); color: var(--color-on-hue); }
+.promise-head { display: flex; flex-wrap: wrap; gap: var(--space-lg); align-items: end; justify-content: space-between; }
+.promise h2 { max-width: 14ch; font-size: var(--text-page); font-weight: 800; letter-spacing: -0.035em; line-height: 1.02; }
+.promise ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-lg); margin: 0; padding: var(--space-xl) 0 0; border-top: var(--rule-hair) solid color-mix(in oklab, var(--color-on-hue) 30%, transparent); list-style: none; }
+.promise li { display: grid; gap: var(--space-2xs); align-content: start; line-height: 1.5; }
+.promise li .icon { width: 32px; height: 32px; margin-bottom: var(--space-xs); }
 .promise h3 { font-size: var(--text-lg); font-weight: 800; }
 .promise .button { color: var(--ink); }
-.private { display: grid; gap: var(--space-sm); justify-items: start; align-content: start; }
-.private h3 { font-size: var(--text-title); font-weight: 800; }
-.private .grid { grid-template-columns: minmax(0, 1fr); justify-self: stretch; }
-@media (max-width: 60rem) { .local { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 30rem) { .promise { padding: var(--space-lg); } .promise ul { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 60rem) { .promise ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 30rem) { .promise { gap: var(--space-lg); padding: var(--space-lg); } .promise ul { grid-template-columns: minmax(0, 1fr); padding-top: var(--space-lg); } }
 .markup { overflow-wrap: anywhere; min-width: 0; }
 .markup > * { margin: 0 0 .7em; }
 .markup pre { background: var(--sunk); padding: var(--space-sm) var(--space-sm); border-radius: var(--r); overflow: auto; }
