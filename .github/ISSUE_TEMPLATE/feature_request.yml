@@ -13,6 +13,6 @@ body:
     id: part
     attributes:
       label: Which tool or part is it about?
-      description: A website tool, the Mac app, or something new.
+      description: An existing tool, or something new.
     validations:
       required: false

@@ -8,3 +8,11 @@ website/node_modules/
 website/dist/
 .claude/
 website/.hallmark/
+
+# The Mac app stays on this computer, not on GitHub
+/Package.swift
+/Sources/
+/Tests/
+/Resources/
+/scripts/
+/docs/screenshots/

@@ -6,20 +6,11 @@ body:
     attributes:
       value: |
         Thanks for helping! Please do not include private file names or screenshots of your own files.
-  - type: dropdown
-    id: where
-    attributes:
-      label: Where did it happen?
-      options:
-        - The website
-        - The Mac app
-    validations:
-      required: true
   - type: input
     id: tool
     attributes:
-      label: Which tool or screen?
-      placeholder: "Merge PDF, or the Images tab"
+      label: Which tool or page?
+      placeholder: "Merge PDFs"
     validations:
       required: true
   - type: textarea
@@ -40,7 +31,6 @@ body:
     id: system
     attributes:
       label: Your browser and computer
-      description: For the Mac app, give the app version and macOS version.
-      placeholder: "Chrome on Windows 11, or app 1.3.4 on macOS 15"
+      placeholder: "Chrome on Windows 11"
     validations:
       required: true
