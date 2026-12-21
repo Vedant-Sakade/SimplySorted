@@ -3,7 +3,7 @@ import { line, num, sel, check, color, range, date, file, whole, plural } from '
 import { pdf, one, many, pageField, pageText, load, toBlob, made, named, pagesOf, frame, sides, writeAt, typesetter, fontFile, spotField, rgbOf, pdfLib, embedUpright, sheetField, SHEETS, MM, FAMILIES, SPOTS } from './pdfcore.js';
 import { baseName, size, uniqueName } from '../ui.js';
 
-const textBits = () => [num('size', 'Text size, points', 11), color('colour', 'Colour', '#222a26'), num('margin', 'Distance from the edge, mm', 10), sel('family', 'Lettering', FAMILIES)];
+const textBits = () => [range('size', 'Text size, points', 11, 4, 72, 1, { limit: 200 }), color('colour', 'Colour', '#222a26'), range('margin', 'Distance from the edge, mm', 10, 0, 50, 1, { limit: 200 }), sel('family', 'Lettering', FAMILIES)];
 const style = async v => ({ size: whole(Math.round(v.size), 'the text size', 4, 200), margin: v.margin * MM, color: await rgbOf(v.colour) });
 const fill = (pattern, values) => pattern.replace(/\{(n|total|date|file|page|pages)\}/g, (_, k) => values[{ page: 'n', pages: 'total' }[k] || k]);
 const isoToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };

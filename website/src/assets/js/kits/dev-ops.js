@@ -1,5 +1,5 @@
 // Developer tools: Git, version numbers, network addresses and file permissions.
-import { tool, textTool, area, line, num, sel, check, whole, lines } from './f.js';
+import { tool, textTool, area, line, num, range, sel, check, whole, lines } from './f.js';
 
 const dev = (id, icon, name, desc, more) => tool(id, 'developer', icon, name, desc, more);
 
@@ -199,7 +199,7 @@ export default [
     run: v => ({ rows: subnetRows(v.cidr) }),
   }),
   dev('cidr-splitter', 'split', 'CIDR splitter', 'Cut a network into equal smaller networks.', {
-    fields: [line('cidr', 'Network', '10.0.0.0/22', { mono: true }), num('prefix', 'New prefix length', 24)],
+    fields: [line('cidr', 'Network', '10.0.0.0/22', { mono: true }), range('prefix', 'New prefix length', 24, 0, 32)],
     run: v => { const c = cidr(v.cidr); whole(v.prefix, 'the new prefix', c.prefix, 32); const count = 2 ** (v.prefix - c.prefix); if (count > 4096) throw new Error('That makes more than 4,096 networks. Choose a smaller prefix.'); const size = 2 ** (32 - v.prefix); return { rows: [['Networks', count.toLocaleString('en-US')], ['Addresses in each', size.toLocaleString('en-US')]], table: { head: ['Network', 'First usable', 'Last usable'], rows: Array.from({ length: count }, (_, i) => { const n = c.network + i * size; return [`${dotted(n)}/${v.prefix}`, dotted(v.prefix >= 31 ? n : n + 1), dotted(v.prefix >= 31 ? n + size - 1 : n + size - 2)]; }), name: 'subnets.csv' } }; },
   }),
   dev('ip-range-to-cidr', 'arrow-right-to-line', 'IP range to CIDR', 'Cover a range of addresses with the fewest blocks.', {

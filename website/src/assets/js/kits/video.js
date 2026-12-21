@@ -189,7 +189,7 @@ export default [
   }),
   vid('video-to-gif', 'film', 'Video to GIF', 'Turn a short part of a video into an animated GIF.', {
     button: 'Make the GIF',
-    fields: [video(), line('start', 'Start', '0', { placeholder: '0:00' }), num('length', 'Length, seconds', 5), num('fps', 'Frames a second', 10), num('width', 'Width, px', 480), check('loop', 'Repeat forever', true)],
+    fields: [video(), line('start', 'Start', '0', { placeholder: '0:00' }), range('length', 'Length, seconds', 5, 0.5, 30, 0.5), range('fps', 'Frames a second', 10, 1, 30), range('width', 'Width, px', 480, 16, 1280, 8), check('loop', 'Repeat forever', true)],
     run: async (o, ctx) => {
       const length = within(o.length, 'The length', .1, 30), fps = within(o.fps, 'The frame rate', 1, 30), width = Math.round(within(o.width, 'The width', 16, 1280));
       const v = await watch(o.files);

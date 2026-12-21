@@ -16,7 +16,7 @@ const hz = (v, name = 'The frequency') => within(v, name, 1, 20000);
 
 export default [
   gen('tone-generator', 'audio-waveform', 'Tone generator', 'Make a steady tone at any pitch and save it as WAV.', {
-    fields: [num('frequency', 'Frequency, Hz', 440, { min: 1, max: 20000 }), sel('shape', 'Wave', [['sine', 'Sine'], ['square', 'Square'], ['triangle', 'Triangle'], ['sawtooth', 'Sawtooth']]), volume(30), length(5)],
+    fields: [range('frequency', 'Frequency, Hz', 440, 1, 2000, 1, { limit: 20000 }), sel('shape', 'Wave', [['sine', 'Sine'], ['square', 'Square'], ['triangle', 'Triangle'], ['sawtooth', 'Sawtooth']]), volume(30), length(5)],
     help: 'Start with a low volume. Very high and very loud tones can hurt ears and small speakers.',
     run: v => made(tone({ shape: v.shape, frequency: hz(v.frequency), length: long(v), level: level(v) }), `tone-${Math.round(v.frequency)}hz.wav`),
   }),
@@ -29,16 +29,16 @@ export default [
     run: v => made(sweep({ from: hz(v.from, 'The first frequency'), to: hz(v.to, 'The last frequency'), curve: v.curve, length: long(v), level: level(v) }), `sweep-${Math.round(v.from)}-${Math.round(v.to)}hz.wav`),
   }),
   gen('binaural-beats', 'headphones', 'Binaural beats', 'Two tones a few hertz apart, one for each ear.', {
-    fields: [num('carrier', 'Tone in the left ear, Hz', 200), num('beat', 'Difference in the right ear, Hz', 10), volume(30), length(60)],
+    fields: [range('carrier', 'Tone in the left ear, Hz', 200, 20, 1500), range('beat', 'Difference in the right ear, Hz', 10, 0.5, 100, 0.5), volume(30), length(60)],
     help: 'This needs headphones: through speakers the two tones mix in the air. No health effect is promised.',
     run: v => made(binaural({ carrier: within(v.carrier, 'The left tone', 20, 1500), beat: within(v.beat, 'The difference', 0.5, 100), length: long(v), level: level(v) }), 'binaural.wav', { rows: [['Right ear', `${+(v.carrier + v.beat).toFixed(2)} Hz`]] }),
   }),
   gen('dtmf-generator', 'grid-3x3', 'Telephone keypad tones', 'Turn a number into the tones a phone keypad sends.', {
-    fields: [line('digits', 'Digits', '123 456 #', { placeholder: Object.keys(KEYS).join(' ') }), num('on', 'Each tone, milliseconds', 120), num('off', 'Silence between, milliseconds', 80), volume(50)],
+    fields: [line('digits', 'Digits', '123 456 #', { placeholder: Object.keys(KEYS).join(' ') }), range('on', 'Each tone, milliseconds', 120, 40, 2000, 10), range('off', 'Silence between, milliseconds', 80, 20, 2000, 10), volume(50)],
     run: v => made(dtmf({ digits: v.digits, on: within(v.on, 'The tone length', 40, 2000) / 1000, off: within(v.off, 'The silence', 20, 2000) / 1000, level: level(v) }), 'keypad-tones.wav'),
   }),
   gen('metronome', 'timer', 'Metronome', 'A steady click with an accent on the first beat.', {
-    fields: [num('bpm', 'Beats a minute', 100), num('beats', 'Beats in a bar', 4), volume(60), length(60)],
+    fields: [range('bpm', 'Beats a minute', 100, 20, 400), range('beats', 'Beats in a bar', 4, 1, 16), volume(60), length(60)],
     help: 'The player repeats on its own. The length is rounded to whole bars so the repeat stays in time.',
     run: v => {
       const bpm = within(v.bpm, 'The tempo', 20, 400), beats = Math.round(within(v.beats, 'The beats in a bar', 1, 16)), bar = 60 / bpm * beats;

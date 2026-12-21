@@ -236,7 +236,7 @@ export default [
   }),
   image('gif-maker', 'clapperboard', 'GIF maker', 'Turn a set of pictures into an animation.', {
     manual: true, button: 'Make the GIF',
-    fields: [pictures('Drop the frames, in order'), sel('order', 'Order', [['added', 'As added'], ['name', 'By file name']]), num('delay', 'Time per frame, milliseconds', 300), num('width', 'Width, px', 600), sel('fit', 'Frames of another shape', [['contain', 'Show all, add borders'], ['cover', 'Crop to fill']]), color('back', 'Border colour', '#ffffff'), check('loop', 'Repeat forever', true), check('bounce', 'Play forwards, then backwards')],
+    fields: [pictures('Drop the frames, in order'), sel('order', 'Order', [['added', 'As added'], ['name', 'By file name']]), range('delay', 'Time per frame, milliseconds', 300, 20, 3000, 10, { limit: 60000 }), range('width', 'Width, px', 600, 16, 2000, 8), sel('fit', 'Frames of another shape', [['contain', 'Show all, add borders'], ['cover', 'Crop to fill']]), color('back', 'Border colour', '#ffffff'), check('loop', 'Repeat forever', true), check('bounce', 'Play forwards, then backwards')],
     run: async (v, ctx) => {
       if (v.files.length < 2) throw new Error('Add at least two pictures.');
       if (v.files.length > 300) throw new Error('That is too many frames for one GIF. Use 300 or fewer.');

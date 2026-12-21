@@ -1,5 +1,5 @@
 // Calculators and everyday: QR codes, barcodes and picking things at random.
-import { tool, area, line, num, sel, check, color, whole, lines, plural, pick, shuffle, randomBelow, randomBytes } from './f.js';
+import { tool, area, line, num, range, sel, check, color, whole, lines, plural, pick, shuffle, randomBelow, randomBytes } from './f.js';
 import { lib } from './lib.js';
 import { el, dropZone } from '../ui.js';
 
@@ -16,17 +16,22 @@ export async function qrMatrix(text, level = 'M') {
   const n = q.getModuleCount();
   return Array.from({ length: n }, (_, y) => Array.from({ length: n }, (_, x) => q.isDark(y, x)));
 }
-const qrSvg = (matrix, { dark = '#000000', light = '#ffffff', margin = 4, size = 640 }) => {
+const qrSvg = (matrix, { dark = '#000000', light = '#ffffff', margin = 4, size = 640, dots = false }) => {
   const n = matrix.length + margin * 2;
   let d = '';
-  matrix.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x]) { let w = 1; while (row[x + w]) w++; d += `M${x + margin} ${y + margin}h${w}v1h-${w}z`; x += w - 1; } });
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="${light}"/><path fill="${dark}" d="${d}"/></svg>`;
+  // The three corner squares stay solid: scanners find the code by them.
+  const corner = (x, y) => (y < 7 && (x < 7 || x >= matrix.length - 7)) || (y >= matrix.length - 7 && x < 7);
+  matrix.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x]) {
+    if (dots && !corner(x, y)) { d += `M${x + margin + .3} ${y + margin}h.4a.3.3 0 0 1 .3.3v.4a.3.3 0 0 1-.3.3h-.4a.3.3 0 0 1-.3-.3v-.4a.3.3 0 0 1 .3-.3z`; continue; }
+    let w = 1; while (row[x + w] && !(dots && !corner(x + w, y))) w++; d += `M${x + margin} ${y + margin}h${w}v1h-${w}z`; x += w - 1;
+  } });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${n} ${n}" shape-rendering="${dots ? 'geometricPrecision' : 'crispEdges'}"><rect width="${n}" height="${n}" fill="${light}"/><path fill="${dark}" d="${d}"/></svg>`;
 };
 const brightness = hex => { const n = parseInt(hex.slice(1), 16); return (.2126 * (n >> 16) + .7152 * ((n >> 8) & 255) + .0722 * (n & 255)) / 255; };
-const LOOK = [sel('level', 'Error correction', [['L', 'Low'], ['M', 'Medium'], ['Q', 'High'], ['H', 'Highest']], 'M'), num('size', 'Size, pixels', 640), num('margin', 'Quiet border, squares', 4), color('dark', 'Squares', '#000000'), color('light', 'Background', '#ffffff')];
+const LOOK = [sel('level', 'Error correction', [['L', 'Low'], ['M', 'Medium'], ['Q', 'High'], ['H', 'Highest']], 'M'), range('size', 'Size, pixels', 640, 64, 4000, 16), range('margin', 'Quiet border, squares', 4, 0, 20), color('dark', 'Squares', '#000000'), color('light', 'Background', '#ffffff'), check('dots', 'Rounded dots', false)];
 const picture = async (text, v, name, extra = {}) => {
   const size = whole(v.size, 'the size', 64, 4000), margin = whole(v.margin, 'the border', 0, 20);
-  const svg = qrSvg(await qrMatrix(text, v.level), { dark: v.dark, light: v.light, margin, size });
+  const svg = qrSvg(await qrMatrix(text, v.level), { dark: v.dark, light: v.light, margin, size, dots: v.dots });
   const warn = brightness(v.light) - brightness(v.dark) < .4 ? 'Many scanners need dark squares on a clearly lighter background. Test this one before you print it.' : margin < 2 ? 'A border this thin can stop some scanners.' : undefined;
   return { svg, svgName: `${name}.svg`, png: `${name}.png`, note: warn, ...extra };
 };
@@ -160,16 +165,17 @@ export const ean13 = value => {
 export const upca = value => { const s = complete(value, 12, 'UPC-A'); return { bits: ean13(`0${s}`).bits, text: s }; };
 export const ean8 = value => { const s = complete(value, 8, 'EAN-8'); return { bits: `101${[...s.slice(0, 4)].map(d => L[+d]).join('')}01010${[...s.slice(4)].map(d => R[+d]).join('')}101`, text: s }; };
 const KINDS = { code128: ['Code 128', code128], code39: ['Code 39', code39], ean13: ['EAN-13', ean13], ean8: ['EAN-8', ean8], upca: ['UPC-A', upca] };
-export const barSvg = ({ bits, text }, { bar = 2, height = 100, label = true }) => {
+export const barSvg = ({ bits, text }, { bar = 2, height = 100, label = true, dark = '#000', light = '#fff' }) => {
   const quiet = 11 * bar, width = bits.length * bar + quiet * 2, total = height + (label ? 28 : 0) + 20;
   let d = '';
   for (const m of bits.matchAll(/1+/g)) d += `M${quiet + m.index * bar} 10h${m[0].length * bar}v${height}h-${m[0].length * bar}z`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${total}" viewBox="0 0 ${width} ${total}"><rect width="${width}" height="${total}" fill="#fff"/><path fill="#000" shape-rendering="crispEdges" d="${d}"/>${label ? `<text x="${width / 2}" y="${height + 32}" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18" letter-spacing="2" fill="#000">${xml(text)}</text>` : ''}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${total}" viewBox="0 0 ${width} ${total}"><rect width="${width}" height="${total}" fill="${light}"/><path fill="${dark}" shape-rendering="crispEdges" d="${d}"/>${label ? `<text x="${width / 2}" y="${height + 32}" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18" letter-spacing="2" fill="${dark}">${xml(text)}</text>` : ''}</svg>`;
 };
-const SHAPE = [num('bar', 'Bar width, pixels', 3), num('height', 'Height, pixels', 120), check('label', 'Show the text', true)];
+const SHAPE = [range('bar', 'Bar width, pixels', 3, 1, 10), range('height', 'Height, pixels', 120, 20, 600, 10), color('dark', 'Bars', '#000000'), color('light', 'Background', '#ffffff'), check('label', 'Show the text', true)];
 const bars = (kind, v) => {
   const made = KINDS[kind][1](v.value.trim());
-  return { svg: barSvg(made, { bar: whole(v.bar, 'the bar width', 1, 10), height: whole(v.height, 'the height', 20, 600), label: v.label }), svgName: `${kind}.svg`, png: `${kind}.png`, rows: [['Encoded', made.text]] };
+  const note = brightness(v.light) - brightness(v.dark) < .4 ? 'Scanners need dark bars on a clearly lighter background. Test this one before you print it.' : undefined;
+  return { note, svg: barSvg(made, { bar: whole(v.bar, 'the bar width', 1, 10), height: whole(v.height, 'the height', 20, 600), label: v.label, dark: v.dark, light: v.light }), svgName: `${kind}.svg`, png: `${kind}.png`, rows: [['Encoded', made.text]] };
 };
 const barTool = (id, name, desc, kind, sample) => util(id, 'barcode', name, desc, { fields: [line('value', 'Digits', sample, { wide: true, mono: true }), ...SHAPE], run: v => ({ ...bars(kind, v), after: 'Printing a code does not register the number. Shops expect numbers issued to you by GS1.' }) });
 

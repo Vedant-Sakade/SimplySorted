@@ -1,5 +1,5 @@
 // Passwords, secrets, encryption, keys and redaction. Everything happens on this device.
-import { tool, textTool, area, line, num, sel, check, file, password, whole, plural, lines, pick, shuffle, randomBelow, randomBytes, toHex, toBase64, fromBase64, utf8, readUtf8 } from './f.js';
+import { tool, textTool, area, line, num, range, sel, check, file, password, whole, plural, lines, pick, shuffle, randomBelow, randomBytes, toHex, toBase64, fromBase64, utf8, readUtf8 } from './f.js';
 import { base32, unbase32, decodeJwt, jwtReport, fromAlphabet, SAMPLE_JWT } from './dev-encode.js';
 import { seal, unseal, packFile, unpackFile, totp, sshPair, generate, pem, FINDERS, redact } from './secrets.js';
 import { lib } from './lib.js';
@@ -116,7 +116,7 @@ const NOTE = [
 export default [
   sec('password-generator', 'key-round', 'Password generator', 'Random passwords made on this device.', {
     ...anew,
-    fields: [num('length', 'Length', 20), count(1), check('lower', 'Small letters', true), check('upper', 'Capital letters', true), check('digits', 'Digits', true), check('symbols', 'Symbols', true), check('clear', 'Leave out look-alikes (l 1 I O 0)')],
+    fields: [range('length', 'Length', 20, 4, 128, 1, { limit: 256 }), count(1), check('lower', 'Small letters', true), check('upper', 'Capital letters', true), check('digits', 'Digits', true), check('symbols', 'Symbols', true), check('clear', 'Leave out look-alikes (l 1 I O 0)')],
     run: v => {
       let sets = Object.keys(SETS).filter(k => v[k]).map(k => v.clear ? SETS[k].replace(LOOKALIKE, '') : SETS[k]);
       if (!sets.length) throw new Error('Switch on at least one kind of character.');
@@ -126,7 +126,7 @@ export default [
   }),
   sec('passphrase-generator', 'book-key', 'Passphrase generator', 'Passwords made of ordinary words, easier to type and remember.', {
     ...anew,
-    fields: [num('words', 'Words', 6), count(3), sel('join', 'Between the words', [['-', 'Hyphen'], [' ', 'Space'], ['.', 'Dot'], ['_', 'Underscore'], ['', 'Nothing']]), check('caps', 'Capital first letters'), check('digit', 'Add a number')],
+    fields: [range('words', 'Words', 6, 3, 20), count(3), sel('join', 'Between the words', [['-', 'Hyphen'], [' ', 'Space'], ['.', 'Dot'], ['_', 'Underscore'], ['', 'Nothing']]), check('caps', 'Capital first letters'), check('digit', 'Add a number')],
     run: async v => {
       const { wordlist } = await lib('words');
       const n = whole(v.words, 'the number of words', 3, 20);
@@ -140,7 +140,7 @@ export default [
   }),
   sec('random-string', 'case-sensitive', 'Random string generator', 'Random text from the characters you choose.', {
     ...anew,
-    fields: [num('length', 'Length', 32), count(5), sel('kind', 'Characters', Object.entries(KINDS).map(([k, [n]]) => [k, n])), line('custom', 'My own characters', '', { placeholder: 'Used when chosen above' })],
+    fields: [range('length', 'Length', 32, 1, 256, 1, { limit: 4096 }), count(5), sel('kind', 'Characters', Object.entries(KINDS).map(([k, [n]]) => [k, n])), line('custom', 'My own characters', '', { placeholder: 'Used when chosen above' })],
     run: v => {
       const alphabet = [...new Set([...(v.kind === 'custom' ? v.custom : KINDS[v.kind][1])])].join('');
       if ([...alphabet].length < 2) throw new Error('Give at least two different characters.');
@@ -160,7 +160,7 @@ export default [
   }),
   sec('random-hex', 'hash', 'Random hex generator', 'Random hexadecimal strings of any length.', {
     ...anew,
-    fields: [num('length', 'Characters', 32), count(5), check('upper', 'Capital letters')],
+    fields: [range('length', 'Characters', 32, 1, 256, 1, { limit: 4096 }), count(5), check('upper', 'Capital letters')],
     run: v => { const length = whole(v.length, 'the length', 1, 4096); return listed(many(v, () => { const s = toHex(randomBytes(Math.ceil(length / 2))).slice(0, length); return v.upper ? s.toUpperCase() : s; }), length * 4, 'hex.txt'); },
   }),
   sec('random-base64', 'binary', 'Random Base64 generator', 'Random bytes written as Base64.', {
@@ -170,7 +170,7 @@ export default [
   }),
   sec('pin-generator', 'grip', 'PIN generator', 'Random number codes, without the obvious ones.', {
     ...anew,
-    fields: [num('length', 'Digits', 6), count(5), check('skip', 'Skip easy ones such as 1111, 1234 or 1212', true)],
+    fields: [range('length', 'Digits', 6, 3, 32), count(5), check('skip', 'Skip easy ones such as 1111, 1234 or 1212', true)],
     run: v => {
       const length = whole(v.length, 'the number of digits', 3, 32);
       const make = () => { let pin; do pin = fromAlphabet(SETS.digits, length); while (v.skip && obvious(pin)); return pin; };

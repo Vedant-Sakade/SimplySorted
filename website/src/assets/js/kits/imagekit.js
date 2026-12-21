@@ -1,5 +1,5 @@
 // Shared steps of the picture tools: open, draw, change, save. Only used inside the browser.
-import { tool, sel, file } from './f.js';
+import { tool, sel, file, range } from './f.js';
 import { baseName, uniqueName, size } from '../ui.js';
 
 export const IMG = 'image/*,.heic,.heif,.avif,.svg';
@@ -96,7 +96,13 @@ export async function each(v, ctx, work, { suffix = '', format, quality = 92, zi
 
 // A change made directly to the pixels.
 export const filtered = (id, icon, name, desc, suffix, fields, change, more = {}) => image(id, icon, name, desc, {
-  fields: [pictures(), ...fields, saveAs()],
-  run: (v, ctx) => each(v, ctx, canvas => { const img = pixels(canvas); const out = change(img, v) || img; return paint(canvas, out); }, { suffix }),
+  // `strength` adds a slider that mixes the result back with the original.
+  fields: [pictures(), ...fields, ...(more.strength ? [range('strength', 'Strength, %', 100, 0, 100)] : []), saveAs()],
+  run: (v, ctx) => each(v, ctx, canvas => {
+    const img = pixels(canvas), before = more.strength && v.strength < 100 ? img.data.slice() : null;
+    const out = change(img, v) || img;
+    if (before) for (let i = 0; i < before.length; i++) out.data[i] = before[i] + (out.data[i] - before[i]) * v.strength / 100;
+    return paint(canvas, out);
+  }, { suffix }),
   ...more,
 });

@@ -71,7 +71,7 @@ async function join(v, ctx, direction) {
 }
 const paper = (clear = false) => [color('fill', 'Background', '#ffffff'), check('clear', 'Transparent background', clear)];
 const stitch = (id, icon, name, desc, direction) => image(id, icon, name, desc, {
-  fields: [pictures('Drop screenshots, in order'), ORDER, num('overlap', 'Cut from the start of each following one, px', 0), num('gap', 'Gap, px', 0), check('match', direction === 'row' ? 'Match their heights' : 'Match their widths', true), ...paper()],
+  fields: [pictures('Drop screenshots, in order'), ORDER, range('overlap', 'Cut from the start of each following one, px', 0, 0, 500, 1, { limit: 8000 }), range('gap', 'Gap, px', 0, 0, 100, 1, { limit: 1000 }), check('match', direction === 'row' ? 'Match their heights' : 'Match their widths', true), ...paper()],
   run: (v, ctx) => join(v, ctx, direction),
 });
 
@@ -213,14 +213,14 @@ export default [
     },
   }),
   image('image-combine', 'layout-grid', 'Image combiner', 'Put pictures side by side, stacked or in a grid.', {
-    fields: [pictures(), sel('layout', 'Layout', [['row', 'Side by side'], ['column', 'Stacked'], ['grid', 'Grid']]), num('columns', 'Columns in the grid', 2), num('gap', 'Gap, px', 12), check('match', 'Match their sizes along the join', true), ORDER, ...paper()],
+    fields: [pictures(), sel('layout', 'Layout', [['row', 'Side by side'], ['column', 'Stacked'], ['grid', 'Grid']]), range('columns', 'Columns in the grid', 2, 1, 10, 1, { limit: 50 }), range('gap', 'Gap, px', 12, 0, 100, 1, { limit: 1000 }), check('match', 'Match their sizes along the join', true), ORDER, ...paper()],
     run: (v, ctx) => join(v, ctx, v.layout),
   }),
   stitch('screenshot-stitch-vertical', 'rows-3', 'Stitch screenshots downward', 'Join screenshots into one long picture.', 'column'),
   stitch('screenshot-stitch-horizontal', 'columns-3', 'Stitch screenshots across', 'Join screenshots into one wide picture.', 'row'),
   image('contact-sheet', 'gallery-thumbnails', 'Contact sheet', 'A single overview page of many pictures, with their names.', {
     manual: true, button: 'Make the sheet',
-    fields: [pictures(), num('columns', 'Columns', 4), num('cell', 'Thumbnail width, px', 320), num('gap', 'Spacing, px', 18), line('title', 'Heading (optional)', ''), check('names', 'Print file names', true), check('crop', 'Crop thumbnails to fill'), ORDER, sel('theme', 'Paper', [['light', 'Light'], ['dark', 'Dark']])],
+    fields: [pictures(), range('columns', 'Columns', 4, 1, 12, 1, { limit: 20 }), range('cell', 'Thumbnail width, px', 320, 40, 800, 10, { limit: 1600 }), range('gap', 'Spacing, px', 18, 0, 100, 1, { limit: 200 }), line('title', 'Heading (optional)', ''), check('names', 'Print file names', true), check('crop', 'Crop thumbnails to fill'), ORDER, sel('theme', 'Paper', [['light', 'Light'], ['dark', 'Dark']])],
     run: async (v, ctx) => {
       await fonts();
       const cols = whole(v.columns, 'the number of columns', 1, 20), cell = whole(v.cell, 'the thumbnail width', 40, 1600), gap = whole(v.gap, 'the spacing', 0, 200);
@@ -247,7 +247,7 @@ export default [
     },
   }),
   image('sprite-sheet-generator', 'layout-dashboard', 'Sprite sheet generator', 'Pack icons or frames into one picture, with the CSS to show each.', {
-    fields: [pictures(), num('columns', 'Columns (0 picks for you)', 0), num('pad', 'Space between, px', 2), ORDER, line('prefix', 'CSS class prefix', 'sprite')],
+    fields: [pictures(), range('columns', 'Columns (0 picks for you)', 0, 0, 20, 1, { limit: 100 }), range('pad', 'Space between, px', 2, 0, 64, 1, { limit: 200 }), ORDER, line('prefix', 'CSS class prefix', 'sprite')],
     run: async (v, ctx) => {
       const items = await loadAll(v, ctx, v.order), pad = whole(v.pad, 'the space', 0, 200);
       const cols = whole(v.columns, 'the number of columns', 0, 100) || Math.ceil(Math.sqrt(items.length));
@@ -285,10 +285,10 @@ export default [
     },
   }),
   image('meme-generator', 'laugh', 'Meme generator', 'Big outlined captions at the top and bottom.', {
-    fields: [picture(), line('top', 'Top text', 'WHEN THE FILES', { wide: true }), line('bottom', 'Bottom text', 'ARE FINALLY SORTED', { wide: true }), range('scale', 'Text size, %', 10, 4, 20, 1), check('caps', 'All capitals', true)],
+    fields: [picture(), line('top', 'Top text', 'WHEN THE FILES', { wide: true }), line('bottom', 'Bottom text', 'ARE FINALLY SORTED', { wide: true }), range('scale', 'Text size, %', 10, 4, 20, 1), color('ink', 'Text colour', '#ffffff'), color('edge', 'Outline colour', '#000000'), check('caps', 'All capitals', true)],
     run: v => written(v, v.files, canvas => {
       const g = brush(canvas), px = Math.max(10, Math.min(canvas.width, canvas.height * 1.4) * v.scale / 100);
-      g.font = `700 ${px}px ${FACES.poster[0]}`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = px * .16; g.strokeStyle = '#000'; g.fillStyle = '#fff';
+      g.font = `700 ${px}px ${FACES.poster[0]}`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = px * .16; g.strokeStyle = v.edge; g.fillStyle = v.ink;
       const prepare = t => wrap(g, v.caps ? t.toUpperCase() : t, canvas.width * .94).filter(Boolean);
       const x = canvas.width / 2, step = px * 1.08;
       g.textBaseline = 'top'; outlined(g, prepare(v.top), x, px * .22, step);
@@ -297,7 +297,7 @@ export default [
     }, 'meme', 'jpg'),
   }),
   image('add-caption', 'captions', 'Add caption', 'A tidy band of text above or below a picture.', {
-    fields: [picture(), area('caption', 'Caption', 'A quiet morning at the studio.', { rows: 3, prose: true }), sel('where', 'Place', [['below', 'Below'], ['above', 'Above']]), sel('look', 'Band', [['light', 'Light'], ['dark', 'Dark']]), sel('align', 'Align', [['center', 'Centre'], ['left', 'Left']]), sel('face', 'Lettering', Object.entries(FACES).map(([k, [, n]]) => [k, n])), range('scale', 'Text size, %', 4, 2, 12, 1)],
+    fields: [picture(), area('caption', 'Caption', 'A quiet morning at the studio.', { rows: 3, prose: true }), sel('where', 'Place', [['below', 'Below'], ['above', 'Above']]), color('band', 'Band colour', '#ffffff'), color('ink', 'Text colour', '#1a1f1b'), sel('align', 'Align', [['center', 'Centre'], ['left', 'Left']]), sel('face', 'Lettering', Object.entries(FACES).map(([k, [, n]]) => [k, n])), range('scale', 'Text size, %', 4, 2, 12, 1)],
     run: v => written(v, v.files, canvas => {
       if (!v.caption.trim()) throw new Error('Type a caption.');
       const px = Math.max(10, canvas.width * v.scale / 100), pad = px, probe = brush(canvasOf(2, 2));
@@ -305,9 +305,9 @@ export default [
       const rows = wrap(probe, v.caption.trim(), canvas.width - pad * 2), band = Math.round(rows.length * px * 1.3 + pad * 1.6);
       return draw(canvas.width, canvas.height + band, g => {
         const top = v.where === 'above';
-        g.fillStyle = v.look === 'dark' ? '#141816' : '#ffffff'; g.fillRect(0, top ? 0 : canvas.height, canvas.width, band);
+        g.fillStyle = v.band; g.fillRect(0, top ? 0 : canvas.height, canvas.width, band);
         g.drawImage(canvas, 0, top ? band : 0);
-        g.font = probe.font; g.textBaseline = 'middle'; g.textAlign = v.align; g.fillStyle = v.look === 'dark' ? '#e8eee3' : '#1a1f1b';
+        g.font = probe.font; g.textBaseline = 'middle'; g.textAlign = v.align; g.fillStyle = v.ink;
         rows.forEach((r, i) => g.fillText(r, v.align === 'center' ? canvas.width / 2 : pad, (top ? 0 : canvas.height) + pad * .8 + px * 1.3 * (i + .5)));
       });
     }, 'caption', 'jpg'),

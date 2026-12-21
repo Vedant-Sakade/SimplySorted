@@ -3,22 +3,23 @@ import { num, sel, whole, plural } from './f.js';
 import { pdf, one, pageField, PDF, pdfLib, reader, load, toBlob, made, named, pagesOf, frame, typesetter } from './pdfcore.js';
 import { draw } from './pdf-read.js';
 import { canvasOf, brush, blobOf } from './imagekit.js';
-import { el, dropZone, field, save, size, baseName } from '../ui.js';
+import { el, dropZone, field, save, size, baseName, keptDownload } from '../ui.js';
 
 const button = (label, onclick, more = {}) => el('button', { class: `button button-small${more.main ? ' button-solid' : ''}`, type: 'button', onclick, 'aria-label': more.name, title: more.name, 'data-act': more.act }, label);
 const choose = (id, choices, value) => { const s = el('select', { class: 'input', 'data-id': id }, ...choices.map(([v, t]) => el('option', { value: v }, t))); if (value !== undefined) s.value = value; return s; };
 const input = (id, type, value, more = {}) => { const i = el('input', { class: 'input', type, 'data-id': id, ...more }); i.value = value; return i; };
 function teller() {
-  const node = el('p', { class: 'status', role: 'status' });
-  return { node, say(text, bad) { node.textContent = text; bad ? node.dataset.error = '' : delete node.dataset.error; }, fail(error) { console.error(error); this.say(error.message || String(error), true); } };
+  const line = el('p', { class: 'status', role: 'status' }), again = keptDownload();
+  return { node: el('div', { class: 'field' }, line, el('div', { class: 'row' }, again.node)), again, say(text, bad) { again.hide(); line.textContent = text; bad ? line.dataset.error = '' : delete line.dataset.error; }, fail(error) { console.error(error); this.say(error.message || String(error), true); } };
 }
 // Runs one slow thing at a time, with the button held down meanwhile.
 const guarded = (status, work) => async e => {
   const trigger = e?.currentTarget;
   if (trigger) trigger.disabled = true;
   status.say('Working…');
+  status.again.start();
   await new Promise(done => setTimeout(done, 20));
-  try { status.say(await work() || 'Saved.'); } catch (error) { status.fail(error); }
+  try { status.say(await work() || 'Saved.'); status.again.show(); } catch (error) { status.fail(error); }
   finally { if (trigger) trigger.disabled = false; }
 };
 
@@ -249,7 +250,9 @@ const marker = ({ kinds, title, suffix, colour = '#c0261c', notice }) => async (
   const status = teller(), paper = surface(), told = el('p', { class: 'hint' });
   const colourPick = input('colour', 'color', colour), thick = input('thick', 'number', 2, { min: .5, max: 20, step: .5 }), px = input('size', 'number', 14, { min: 5, max: 120 });
   const words = el('textarea', { class: 'input', rows: 2, 'data-id': 'words', placeholder: 'What to write' });
-  const wide = input('wide', 'number', 30, { min: 3, max: 100 });
+  const wide = input('wide', 'range', 30, { min: 3, max: 100 });
+  // The slider also resizes the signature or picture that is selected.
+  wide.addEventListener('input', () => { if (!selected?.url) return; const by = paper.dims.w * wide.value / 100 / selected.w; selected.w *= by; selected.h *= by; paint(); });
   const picker = el('input', { class: 'input', type: 'file', accept: 'image/png,image/jpeg,image/webp', 'data-id': 'picture' });
   picker.addEventListener('change', async () => { try { stamp = await asStamp(picker.files[0], false); status.say('Picture ready. Click on the page to place it.'); } catch (error) { status.fail(error); } });
   const finder = input('find', 'text', '', { placeholder: 'Words to black out everywhere' });
@@ -286,7 +289,7 @@ const marker = ({ kinds, title, suffix, colour = '#c0261c', notice }) => async (
     if (!view) return;
     e.preventDefault(); paper.holder.setPointerCapture(e.pointerId); status.say('');
     const p = paper.point(e), under = hit(p);
-    if (under) { selected = under; drawing = null; moving = { from: p, mark: under, start: structuredClone(under) }; paint(); return; }
+    if (under) { selected = under; if (under.url) wide.value = Math.round(under.w / paper.dims.w * 100); drawing = null; moving = { from: p, mark: under, start: structuredClone(under) }; paint(); return; }
     selected = null;
     try {
       if (tool === 'text' || tool === 'note') {
@@ -483,6 +486,6 @@ export default [
   }),
   pdf('pdf-editor', 'file-pen', 'PDF editor', 'Add writing, pictures, shapes and white-out on top of pages.', { mount: marker({ kinds: ['text', 'picture', 'box', 'arrow', 'pen', 'highlight', 'white'], title: 'Drop a PDF to edit', suffix: 'edited', colour: '#16233f', notice: 'This adds things on top of the page. It does not rewrite the text already there. To remove something secret, use Redact PDF.' }) }),
   pdf('pdf-annotate', 'highlighter', 'Annotate PDF', 'Highlight, underline, draw and pin notes.', { mount: marker({ kinds: ['highlight', 'underline', 'strike', 'pen', 'arrow', 'box', 'note', 'text'], title: 'Drop a PDF to mark up', suffix: 'annotated', notice: 'Marks become part of the page when saved.' }) }),
-  pdf('pdf-sign', 'signature', 'Sign PDF', 'Draw, type or upload your signature and place it on the page.', { mount: marker({ kinds: ['sign', 'text'], title: 'Drop a PDF to sign', suffix: 'signed', colour: '#16233f', notice: 'This places a picture of your signature on the page. It is not a certificate-based digital signature and cannot prove who signed.' }) }),
+  pdf('pdf-sign', 'signature', 'Sign PDF', 'Draw, type or upload your signature and place it on the page.', { keywords: 'document esign e-sign signature contract form fill', mount: marker({ kinds: ['sign', 'text'], title: 'Drop a PDF to sign', suffix: 'signed', colour: '#16233f', notice: 'This places a picture of your signature on the page. It is not a certificate-based digital signature and cannot prove who signed.' }) }),
   pdf('pdf-redact', 'square-slash', 'Redact PDF', 'Black out private details and remove them from the file for good.', { mount: marker({ kinds: ['black'], title: 'Drop a PDF to redact', suffix: 'redacted', notice: 'Saving rebuilds every page as a picture, so text under the boxes cannot be recovered. The text can no longer be selected or searched, and links, forms, attachments and document details are dropped. Check the saved file before sharing it.' }) }),
 ];

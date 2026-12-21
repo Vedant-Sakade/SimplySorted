@@ -123,7 +123,7 @@ export default [
   }),
   audio('audio-trimmer', 'scissors', 'Audio trimmer', 'Keep one part of a recording, or cut it out.', {
     button: 'Trim',
-    fields: [sound(), line('start', 'Start', '0', { placeholder: '0:00' }), line('end', 'End', '', { placeholder: 'to the end' }), sel('what', 'What to do', [['keep', 'Keep this part'], ['remove', 'Cut this part out']]), num('edge', 'Fade at the cuts, seconds', 0.01)],
+    fields: [sound(), line('start', 'Start', '0', { placeholder: '0:00' }), line('end', 'End', '', { placeholder: 'to the end' }), sel('what', 'What to do', [['keep', 'Keep this part'], ['remove', 'Cut this part out']]), range('edge', 'Fade at the cuts, seconds', 0.01, 0, 1, 0.01, { limit: 10 })],
     run: async (v, ctx) => {
       const s = await decode(v.files, ctx), total = D.seconds(s);
       const a = moment(v.start, 0, 'the start'), b = Math.min(total, moment(v.end, total, 'the end')), edge = within(v.edge, 'The fade', 0, 10);
@@ -140,32 +140,32 @@ export default [
     run: async (v, ctx) => v.format === 'copy' ? copySound(v.files, ctx) : made(await decode(v.files, ctx), named(v.files, 'audio')),
   }),
   change('audio-volume', 'volume-2', 'Change audio volume', 'Make a recording louder or quieter.', 'volume',
-    [num('amount', 'Change, dB', 6, { hint: '+6 dB doubles the strength, -6 dB halves it.' })],
+    [range('amount', 'Change, dB', 6, -30, 30, 1, { limit: 40, hint: '+6 dB doubles the strength, -6 dB halves it.' })],
     (s, v) => {
       const db = within(v.amount, 'The change', -60, 40), { sound, clipped } = D.gain(s, 10 ** (db / 20));
       return { sound, note: clipped ? `${plural(clipped, 'sample')} hit the limit and will distort. Use a smaller change, or Normalise instead.` : undefined, rows: [['Change', `${db > 0 ? '+' : ''}${db} dB`]] };
     }),
   change('audio-fade', 'blend', 'Fade audio in and out', 'Start gently, end gently.', 'fade',
-    [num('start', 'Fade in, seconds', 2), num('end', 'Fade out, seconds', 3), sel('shape', 'Shape', [['smooth', 'Smooth'], ['linear', 'Straight line']])],
+    [range('start', 'Fade in, seconds', 2, 0, 20, 0.5, { limit: 600 }), range('end', 'Fade out, seconds', 3, 0, 20, 0.5, { limit: 600 }), sel('shape', 'Shape', [['smooth', 'Smooth'], ['linear', 'Straight line']])],
     (s, v) => ({ sound: D.fade(s, within(v.start, 'The fade in', 0, 600), within(v.end, 'The fade out', 0, 600), v.shape) })),
   change('audio-speed', 'gauge', 'Change audio speed', 'Play faster or slower, like a tape: the pitch moves too.', 'speed',
-    [num('factor', 'Speed, times', 1.25)],
+    [range('factor', 'Speed, times', 1.25, 0.25, 4, 0.05)],
     (s, v) => ({ sound: D.speed(s, within(v.factor, 'The speed', 0.25, 4)), rows: [['Pitch moved', `${(12 * Math.log2(v.factor)).toFixed(2)} semitones`]] })),
   change('audio-tempo', 'metronome', 'Change tempo, keep pitch', 'Play faster or slower without the voice changing pitch.', 'tempo',
-    [num('factor', 'Tempo, times', 1.25)],
+    [range('factor', 'Tempo, times', 1.25, 0.5, 2, 0.05)],
     (s, v) => ({ sound: D.stretch(s, within(v.factor, 'The tempo', 0.5, 2)), rows: [['Tempo', `${v.factor}×`]] })),
   change('audio-pitch', 'music', 'Pitch shifter', 'Move a recording higher or lower without changing its length.', 'pitch',
-    [num('steps', 'Semitones up (or down with a minus)', 3), num('cents', 'Fine tune, cents', 0)],
+    [range('steps', 'Semitones up (or down with a minus)', 3, -12, 12), range('cents', 'Fine tune, cents', 0, -100, 100)],
     (s, v) => {
       const steps = within(v.steps, 'The number of semitones', -12, 12) + within(v.cents, 'The fine tuning', -100, 100) / 100;
       return { sound: D.pitch(s, steps), rows: [['Moved', `${steps > 0 ? '+' : ''}${+steps.toFixed(2)} semitones`]], note: 'Large moves sound less natural.' };
     }),
   change('reverse-audio', 'rewind', 'Reverse audio', 'Flip a sound so that it runs from the end to the start.', 'reversed', [], s => ({ sound: D.reverse(s) }), 'Reverse'),
   change('normalize-audio', 'sliders-vertical', 'Normalise audio', 'Raise a quiet recording until its loudest point reaches a set level.', 'normalised',
-    [num('target', 'Loudest point afterwards, dBFS', -1)],
+    [range('target', 'Loudest point afterwards, dBFS', -1, -60, 0)],
     (s, v) => { const { sound, change } = D.normalize(s, within(v.target, 'The level', -60, 0)); return { sound, rows: [['Changed by', `${change > 0 ? '+' : ''}${change.toFixed(1)} dB`]] }; }),
   change('remove-silence', 'volume-x', 'Remove silence', 'Cut the quiet gaps out of a recording.', 'tight',
-    [num('below', 'Count as silence below, dBFS', -45), num('least', 'Only gaps longer than, seconds', 0.5), num('spare', 'Leave around speech, seconds', 0.1), sel('where', 'Where', [['all', 'Every gap'], ['ends', 'Only the start and end']])],
+    [range('below', 'Count as silence below, dBFS', -45, -90, -5), range('least', 'Only gaps longer than, seconds', 0.5, 0.05, 5, 0.05, { limit: 60 }), range('spare', 'Leave around speech, seconds', 0.1, 0, 1, 0.05, { limit: 5 }), sel('where', 'Where', [['all', 'Every gap'], ['ends', 'Only the start and end']])],
     (s, v) => {
       const out = D.trimQuiet(s, { below: within(v.below, 'The level', -90, -5), least: within(v.least, 'The gap length', 0.05, 60), spare: within(v.spare, 'The margin', 0, 5), where: v.where });
       return { sound: out.sound, rows: [['Gaps cut', out.cuts], ['Time saved', clock(out.removed)]], note: out.cuts ? undefined : 'No gap was long and quiet enough. Try a higher level or a shorter gap.' };
@@ -182,7 +182,7 @@ export default [
     }, 'Convert'),
   audio('audio-joiner', 'list-music', 'Audio joiner', 'Put several recordings one after another.', {
     button: 'Join',
-    fields: [sound('Drop the recordings, in order', 'files', { multiple: true }), sel('order', 'Order', [['added', 'As added'], ['name', 'By file name']]), num('gap', 'Silence between, seconds', 0), num('cross', 'Or blend into each other, seconds', 0)],
+    fields: [sound('Drop the recordings, in order', 'files', { multiple: true }), sel('order', 'Order', [['added', 'As added'], ['name', 'By file name']]), range('gap', 'Silence between, seconds', 0, 0, 10, 0.5, { limit: 60 }), range('cross', 'Or blend into each other, seconds', 0, 0, 10, 0.5, { limit: 30 })],
     run: async (v, ctx) => {
       if (v.files.length < 2) throw new Error('Add at least two files.');
       const gap = within(v.gap, 'The silence', 0, 60), cross = within(v.cross, 'The blend', 0, 30);

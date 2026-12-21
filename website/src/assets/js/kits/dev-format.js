@@ -1,5 +1,5 @@
 // Developer tools: formatters, data shapes, SQL, made-up test data and playgrounds.
-import { tool, textTool, area, line, num, sel, check, whole, pick, randomBelow, lines } from './f.js';
+import { tool, textTool, area, line, num, range, sel, check, whole, pick, randomBelow, lines } from './f.js';
 import * as C from './csv.js';
 import { lib } from './lib.js';
 import { readXml, writeXml, formatHtml, minifyHtml, formatCss, minifyCss, minifySql } from './markup.js';
@@ -180,17 +180,19 @@ const THEMES = {
   paper: { back: ['#cfdcc8', '#e8eee3'], panel: '#fdfefc', plain: '#1a1f1b', comment: '#6d7a70', string: '#45702c', number: '#7d5a0c', keyword: '#a03f2a', call: '#226480' },
   dusk: { back: ['#534c9e', '#96376a'], panel: '#1d1a2e', plain: '#ece9ff', comment: '#8d88b5', string: '#85d1c3', number: '#e7b07a', keyword: '#f2a1b4', call: '#a3bcf0' },
 };
-async function picture({ text, theme, numbers, title }) {
+async function picture({ text, theme, numbers, title, size = 28, pad = 56, scale = 1 }) {
   if (!text.trim()) throw new Error('Paste some code first.');
   const t = THEMES[theme], rows = lines(text.replace(/\t/g, '  ').replace(/\n+$/, ''));
   if (rows.length > 300) throw new Error('Pictures work best up to 300 lines.');
-  await document.fonts.load('28px JetBrains');
-  const font = '28px JetBrains, monospace', canvas = document.createElement('canvas'), g = canvas.getContext('2d');
+  await document.fonts.load(`${size}px JetBrains`);
+  const font = `${size}px JetBrains, monospace`, canvas = document.createElement('canvas'), g = canvas.getContext('2d');
   g.font = font;
-  const charW = g.measureText('M').width, lineH = 44, pad = 56, inner = 36, gutter = numbers ? charW * (String(rows.length).length + 2) : 0;
+  const charW = g.measureText('M').width, lineH = Math.round(size * 1.57), inner = 36, gutter = numbers ? charW * (String(rows.length).length + 2) : 0;
   const width = Math.min(4000, Math.ceil(Math.max(560, Math.max(...rows.map(r => g.measureText(r).width)) + gutter + inner * 2)) + pad * 2);
   const height = rows.length * lineH + inner * 2 + 56 + pad * 2;
-  canvas.width = width; canvas.height = height;
+  if (Math.max(width, height) * scale > 16000) throw new Error('That picture would be too large. Lower the export scale.');
+  canvas.width = width * scale; canvas.height = height * scale;
+  g.scale(scale, scale);
   const back = g.createLinearGradient(0, 0, width, height); back.addColorStop(0, t.back[0]); back.addColorStop(1, t.back[1]);
   g.fillStyle = back; g.fillRect(0, 0, width, height);
   g.shadowColor = '#0006'; g.shadowBlur = 50; g.shadowOffsetY = 20; g.fillStyle = t.panel;
@@ -315,7 +317,7 @@ export default [
     run: async v => { const r = await runScript(v.text); return { note: r.error ? `Stopped by ${r.error}` : undefined, text: r.out.join('\n') || '(nothing was printed)', name: 'output.txt' }; },
   }),
   dev('code-to-image', 'image-down', 'Code to image', 'Make a shareable picture of a code snippet.', {
-    fields: [area('text', 'Code', "function greet(name) {\n  // say hello\n  return `Hello, ${name}!`;\n}\n\ngreet('Asha');", { rows: 10 }), line('title', 'Window title', 'greet.js'), sel('theme', 'Colours', [['night', 'Night'], ['paper', 'Paper'], ['dusk', 'Dusk']]), check('numbers', 'Line numbers', true)], browserOnly: true, resultTitle: 'Picture', stack: true,
+    fields: [area('text', 'Code', "function greet(name) {\n  // say hello\n  return `Hello, ${name}!`;\n}\n\ngreet('Asha');", { rows: 10 }), line('title', 'Window title', 'greet.js'), sel('theme', 'Colours', [['night', 'Night'], ['paper', 'Paper'], ['dusk', 'Dusk']]), range('size', 'Text size', 28, 16, 48), range('pad', 'Space around', 56, 0, 160, 8), range('scale', 'Export scale', 1, 1, 3), check('numbers', 'Line numbers', true)], browserOnly: true, resultTitle: 'Picture', stack: true,
     run: picture,
   }),
 ];

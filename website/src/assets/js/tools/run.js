@@ -1,5 +1,5 @@
 // Draws any tool that is described by fields and a run() function, or hands the page to its mount().
-import { el, size, save, dropZone, field, check, uniqueName, binary } from '../ui.js';
+import { el, size, save, dropZone, field, check, uniqueName, binary, downloadLabel, segmented } from '../ui.js';
 
 const root = document.querySelector('.tool');
 const { kit, tool: id } = root.dataset;
@@ -46,6 +46,14 @@ export function control(f, changed, { first = false } = {}) {
     input.addEventListener('change', () => changed(true));
     return { node: check(f.label, input), get: () => input.checked, set: v => { input.checked = v; } };
   }
+  // A few short choices are quicker as buttons than as a drop-down.
+  if (f.type === 'sel' && f.choices.length <= 5 && f.choices.reduce((n, [, text]) => n + String(text).length, 0) <= 40) {
+    const node = segmented(f.label, f.choices, String(value), () => changed(true));
+    const group = node.querySelector('.segmented');
+    group.dataset.id = f.id;
+    if (f.hint) node.append(el('small', { class: 'hint' }, f.hint));
+    return { node, get: () => String(group.value), set: v => { group.value = v; } };
+  }
   if (f.type === 'sel') {
     const input = el('select', { class: 'input', 'data-id': f.id }, ...f.choices.map(([v, text]) => el('option', { value: v }, text)));
     input.value = value;
@@ -74,11 +82,27 @@ export function control(f, changed, { first = false } = {}) {
     return { node, get: () => input.value, set: v => { input.value = v; }, load };
   }
   if (f.type === 'range') {
-    const input = el('input', { type: 'range', min: f.min, max: f.max, step: f.step, 'data-id': f.id });
-    input.value = value;
-    const shown = el('output', {}, String(value));
-    input.addEventListener('input', () => { shown.textContent = input.value; changed(false); });
-    return { node: field(f.label, el('span', { class: 'range' }, input, shown), f.hint), get: () => Number(input.value), set: v => { input.value = v; shown.textContent = v; } };
+    const input = el('input', { type: 'range', min: f.min, max: f.max, step: f.step, 'data-id': f.id, 'aria-label': f.label });
+    const exact = el('input', { class: 'input', type: 'number', min: f.min, max: f.limit ?? f.max, step: 'any', 'aria-label': `${f.label}, exact value` });
+    // The value is kept apart from the slider: a typed number is not rounded to a step, and one past the end stretches the slider.
+    let current;
+    const move = v => { current = v; input.max = Math.max(f.max, Math.min(f.limit ?? f.max, v)); input.value = v; };
+    const set = v => { move(Number(v)); exact.value = current; };
+    set(value);
+    input.addEventListener('input', () => { current = Number(input.value); exact.value = current; changed(false); });
+    exact.addEventListener('input', () => { const n = Number(exact.value); if (exact.value === '' || n < f.min || n > (f.limit ?? f.max)) return; move(n); changed(false); });
+    exact.addEventListener('change', () => { exact.value = current; });
+    return { node: el('div', { class: 'field' }, el('span', {}, f.label), el('span', { class: 'range' }, input, exact), f.hint ? el('small', { class: 'hint' }, f.hint) : null), get: () => current, set };
+  }
+  if (f.type === 'color') {
+    const input = el('input', { type: 'color', class: 'input', 'data-id': f.id, 'aria-label': f.label });
+    const hex = el('input', { class: 'input mono', type: 'text', maxlength: 7, spellcheck: 'false', autocomplete: 'off', 'aria-label': `${f.label}, hex code` });
+    const set = v => { input.value = v; hex.value = input.value; };
+    set(value);
+    input.addEventListener('input', () => { hex.value = input.value; changed(false); });
+    hex.addEventListener('input', () => { const v = hex.value.trim().replace(/^#?/, '#'); if (!/^#[0-9a-f]{6}$/i.test(v)) return; input.value = v; changed(false); });
+    hex.addEventListener('change', () => { hex.value = input.value; });
+    return { node: el('div', { class: 'field' }, el('span', {}, f.label), el('span', { class: 'colour-pair' }, input, hex)), get: () => input.value, set };
   }
   const type = { line: 'text', num: 'number' }[f.type] || f.type;
   const input = el('input', { class: `input${f.mono ? ' mono' : ''}`, type, 'data-id': f.id, step: type === 'number' ? f.step || 'any' : type === 'time' ? f.step : null, 'aria-label': type === 'password' ? f.label : null, min: f.min, max: f.max, placeholder: f.placeholder, autocomplete: 'off', spellcheck: 'false' });
@@ -183,7 +207,7 @@ const copyButton = (text, label = 'Copy') => {
   } }, label);
   return b;
 };
-const saveButton = (label, make, name) => el('button', { class: 'button button-small', type: 'button', 'data-save': true, onclick: async () => save(await make(), name) }, label);
+const saveButton = (label, make, name, main) => el('button', { class: `button ${main ? 'button-solid download' : 'button-small'}`, type: 'button', 'data-save': true, onclick: async () => save(await make(), name) }, label);
 const csvCell = v => /[",\n\r]/.test(String(v ?? '')) ? `"${String(v).replace(/"/g, '""')}"` : String(v ?? '');
 const objectUrls = new WeakMap();
 const urlFor = (holder, blob) => { const u = URL.createObjectURL(blob); const list = objectUrls.get(holder) || []; list.push(u); objectUrls.set(holder, list); return u; };
@@ -270,7 +294,8 @@ export function render(out, result, def = {}) {
     parts.push(el('ul', { class: 'files' }, ...r.files.slice(0, 100).map(f => el('li', { class: 'file' },
       f.blob.type.startsWith('image/') ? el('img', { src: urlFor(out, f.blob), alt: '' }) : null,
       el('span', { class: 'file-text' }, el('span', { class: 'file-name', title: f.name }, f.name), el('span', { class: 'file-note' }, f.note || size(f.blob.size))),
-      saveButton('Save', () => f.blob, f.name)))));
+      r.files.length > 1 ? saveButton('Download', () => f.blob, f.name) : null))));
+    if (r.files.length === 1) { const [f] = r.files; parts.push(el('div', { class: 'row' }, saveButton(downloadLabel(f.name, f.blob), () => f.blob, f.name, true))); }
     if (r.files.length > 1) parts.push(el('div', { class: 'row' }, el('button', { class: 'button button-solid', type: 'button', 'data-save': true, onclick: async () => {
       const { zipBlob } = await import('../zip.js');
       const taken = new Set();

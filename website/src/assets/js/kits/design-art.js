@@ -223,7 +223,7 @@ function fontPairing(root) {
   const s = { head: 'Bricolage', body: 'Figtree', weight: '700', size: 17, ratio: 1.333 };
   const heading = el('select', { class: 'input', 'data-id': 'head' }), body = el('select', { class: 'input', 'data-id': 'body' });
   for (const node of [heading, body]) node.append(...STACKS.map(([v, t]) => el('option', { value: v }, t)));
-  const number = (id, min, max, step) => el('input', { class: 'input', type: 'number', min, max, step, 'data-id': id, value: s[id] });
+  const number = (id, min, max, step) => el('input', { type: 'range', min, max, step, 'data-id': id, value: s[id] });
   const weight = el('select', { class: 'input', 'data-id': 'weight' }, ...['400', '500', '600', '700', '800'].map(w => el('option', { value: w }, w)));
   const sizeField = number('size', 10, 32, 1), ratio = number('ratio', 1, 2, .001);
   const h1 = el('h2', {}, 'Small jobs, simply sorted'), h2 = el('h3', {}, 'A second heading'), p = el('p', {}, 'Good pairs differ enough to be told apart and agree enough to sit together. Read a full paragraph before deciding: the body face has to stay comfortable long after the heading has made its point.');
@@ -250,7 +250,12 @@ function fontPairing(root) {
   } });
   for (const node of [heading, body, weight, sizeField, ratio]) node.addEventListener('input', draw);
   weight.value = s.weight; heading.value = s.head; body.value = s.body;
-  const label = (text, node) => el('label', { class: 'field' }, el('span', {}, text), node);
+  const label = (text, node) => {
+    if (node.type !== 'range') return el('label', { class: 'field' }, el('span', {}, text), node);
+    const shown = el('output', {}, node.value);
+    node.addEventListener('input', () => { shown.textContent = node.value; });
+    return el('label', { class: 'field' }, el('span', {}, text), el('span', { class: 'range' }, node, shown));
+  };
   root.append(el('div', { class: 'work' }, el('section', { class: 'box' }, el('div', { class: 'row' }, ...PAIRS.map(([t, h, b]) => el('button', { class: 'button button-small', type: 'button', onclick: () => set(h, b) }, t))), el('div', { class: 'options' }, label('Heading font', heading), label('Body font', body), label('Heading weight', weight), label('Body size, px', sizeField), label('Heading step', ratio)), zone, code), el('section', { class: 'box', 'aria-label': 'Preview' }, view, el('p', { class: 'hint' }, 'You can click into the preview and type your own words. Fonts you add stay on this device.'))));
   draw();
 }

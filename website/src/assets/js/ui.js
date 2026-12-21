@@ -19,7 +19,10 @@ export const pause = () => new Promise(r => setTimeout(r));
 let toolsPromise;
 export const toolList = () => toolsPromise ||= fetch('/assets/tools.json').then(r => r.json());
 
+// What the last save() handed to the browser, so a finished job can offer it again.
+let saved = null;
 export function save(blob, name) {
+  saved = { blob, name };
   const a = el('a', { href: URL.createObjectURL(blob), download: name });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
@@ -128,6 +131,18 @@ export function fileRow(file, { note, thumb, onRemove, extra = [] } = {}) {
   return row;
 }
 
+// The browser can miss or block an automatic download, so the last file stays one click away.
+export function keptDownload() {
+  let result = null;
+  const node = el('button', { class: 'button button-solid download', type: 'button', hidden: true, 'data-save': true, onclick: () => save(result.blob, result.name) });
+  return {
+    node,
+    hide() { node.hidden = true; },
+    start() { saved = null; node.hidden = true; },
+    show() { if (!saved) return; result = saved; node.textContent = downloadLabel(result.name, result.blob); node.hidden = false; },
+  };
+}
+
 // Progress bar, cancel button, status line and the "done" tick of one job.
 export function job() {
   const bar = el('progress', { max: 1, value: 0, hidden: true, 'aria-label': 'Progress' });
@@ -135,15 +150,16 @@ export function job() {
   const tick = el('p', { class: 'done', hidden: true }, '✓ Done');
   let cancelled = false, running = false;
   const cancel = el('button', { class: 'button button-small', type: 'button', hidden: true, onclick: () => { cancelled = true; status.textContent = 'Cancelling…'; } }, 'Cancel');
-  const node = el('div', { class: 'field' }, bar, status, tick, el('div', { class: 'row' }, cancel));
+  const again = keptDownload();
+  const node = el('div', { class: 'field' }, bar, status, tick, el('div', { class: 'row' }, again.node, cancel));
   return {
     node,
     get running() { return running; },
-    clear() { status.textContent = ''; delete status.dataset.error; tick.hidden = true; bar.hidden = true; },
+    clear() { status.textContent = ''; delete status.dataset.error; tick.hidden = true; bar.hidden = true; again.hide(); },
     say(text, error) { status.textContent = text; error ? status.dataset.error = '' : delete status.dataset.error; },
     async run(trigger, work, { cancellable = false } = {}) {
       if (running) return;
-      running = true; cancelled = false; this.clear();
+      running = true; cancelled = false; this.clear(); again.start();
       trigger.disabled = true; bar.hidden = false; bar.removeAttribute('value'); cancel.hidden = !cancellable;
       try {
         await pause();
@@ -153,6 +169,7 @@ export function job() {
         });
         if (cancelled) this.say('Cancelled.');
         else { if (message) this.say(message); tick.hidden = false; }
+        again.show();
       } catch (error) {
         console.error(error);
         this.say(friendly(error), true);
@@ -162,6 +179,8 @@ export function job() {
     },
   };
 }
+
+export const downloadLabel = (name, blob) => `Download ${(name.match(/\.([a-z0-9]{1,5})$/i)?.[1] || 'file').toUpperCase()} (${size(blob.size)})`;
 
 const friendly = error => {
   const text = String(error?.message || error);
