@@ -111,6 +111,24 @@ export default async ({ test, call, assert }) => {
     for (let y = 155; y < 245; y++) for (let x = 150; x < 450; x++) mask[y * W + x] = 1;
     assert.ok(pickMark(picture, mask), 'the lettering was not found');
   });
+  await test('image repair: the faint tail of a wide, offset shadow is cleared too', async () => {
+    const W = 600, H = 400, sigma = 6, R = sigma * 3, shade = y => 150 - y / H * 100;
+    const letter = new Float32Array(W * H);
+    for (let y = 180; y < 222; y++) for (let x0 = 200; x0 < 394; x0 += 34) letter.fill(1, y * W + x0, y * W + x0 + 22);
+    const kernel = Array.from({ length: 2 * R + 1 }, (_, i) => Math.exp(-((i - R) ** 2) / (2 * sigma * sigma))), total = kernel.reduce((a, b) => a + b);
+    const blur = (from, step) => from.map((_, p) => kernel.reduce((sum, k, i) => sum + k * (from[p + (i - R) * step] || 0), 0) / total);
+    const shadow = blur(blur(letter, 1), W);
+    const picture = { width: W, height: H, data: Uint8ClampedArray.from({ length: W * H * 4 }, (_, i) => {
+      const p = i >> 2;
+      return i % 4 === 3 ? 255 : letter[p] ? 255 : shade(p / W | 0) * (1 - (shadow[p - 3 * W - 3] || 0));
+    }) };
+    const mask = new Uint8Array(W * H);
+    for (let y = 155; y < 245; y++) mask.fill(1, y * W + 135, y * W + 465);
+    await inpaint(picture, pickMark(picture, mask));
+    let worst = 0;
+    for (let p = 0; p < W * H; p++) worst = Math.max(worst, Math.abs(picture.data[p * 4] - shade(p / W | 0)));
+    assert.ok(worst <= 12, `a pixel is ${Math.round(worst)} away from the backdrop`);
+  });
   await test('image geometry: straighten zoom, gradient angle and photo position', () => {
     const close = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
     assert.equal(coverZoom(400, 200, 0), 1);

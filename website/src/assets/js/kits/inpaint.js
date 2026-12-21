@@ -43,7 +43,7 @@ export function pickMark({ width, height, data }, mask) {
   // Take the soft edges too, unless the picture around has much of the same colour.
   const near = [60, 40].find(reach => share(around, best, reach) < .15) || 24;
   // ring[p]: one more than the pixel's distance from the mark's own colour, out as far as a soft edge could reach.
-  const grow = Math.max(3, Math.round(Math.max(width, height) / 220)), far = Math.min(120, Math.max(12, Math.round(Math.max(width, height) / 40)));
+  const grow = Math.max(3, Math.round(Math.max(width, height) / 220)), far = Math.min(120, Math.max(30, Math.round(Math.max(width, height) / 40)));
   const ring = new Uint8Array(width * height), rings = [painted.filter(i => apart(i, best) <= near)], backs = [[]];
   for (const i of rings[0]) ring[i] = 1;
   for (let d = 1; d <= far; d++) {
@@ -74,6 +74,8 @@ export function pickMark({ width, height, data }, mask) {
   let reach = grow;
   const ahead = stride + 1;
   if (grow + ahead <= far && fading(grow + ahead, SOFT)) while (reach + ahead <= far && fading(reach + ahead, FADE)) reach++;
+  // The tail of a soft edge fades too gently to measure, so allow half as much again.
+  if (reach > grow) reach = Math.min(far, reach + Math.ceil((reach - grow) / 2));
   // A little wider than the colour itself always; further only where it was painted.
   const tight = new Uint8Array(width * height);
   rings.forEach((list, d) => { if (d <= reach) for (const p of list) if (d <= grow || mask[p]) tight[p] = 1; });
