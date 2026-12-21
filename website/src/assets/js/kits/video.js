@@ -18,6 +18,8 @@ const canvas = (w, h) => el('canvas', { width: w, height: h });
 const picture = (c, type = 'image/png') => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('The picture is too large for this browser.')), type, .92));
 const SAVE = [['keep', 'Same kind as the video'], ['mp4', 'MP4'], ['webm', 'WebM']];
 const saveAs = () => sel('format', 'Save as', SAVE);
+// A typed time that also gets a slider once the file's length is known.
+const time = (id, label, value, placeholder) => ({ ...line(id, label, value, { placeholder }), scrub: id });
 
 // Opens a video and hands over what every tool needs to know about it.
 async function watch(f) {
@@ -189,7 +191,7 @@ export default [
   }),
   vid('video-to-gif', 'film', 'Video to GIF', 'Turn a short part of a video into an animated GIF.', {
     button: 'Make the GIF',
-    fields: [video(), line('start', 'Start', '0', { placeholder: '0:00' }), range('length', 'Length, seconds', 5, 0.5, 30, 0.5), range('fps', 'Frames a second', 10, 1, 30), range('width', 'Width, px', 480, 16, 1280, 8), check('loop', 'Repeat forever', true)],
+    fields: [video(), time('start', 'Start', '0', '0:00'), range('length', 'Length, seconds', 5, 0.5, 30, 0.5), range('fps', 'Frames a second', 10, 1, 30), range('width', 'Width, px', 480, 16, 1280, 8), check('loop', 'Repeat forever', true)],
     run: async (o, ctx) => {
       const length = within(o.length, 'The length', .1, 30), fps = within(o.fps, 'The frame rate', 1, 30), width = Math.round(within(o.width, 'The width', 16, 1280));
       const v = await watch(o.files);
@@ -230,7 +232,7 @@ export default [
   }),
   vid('video-trim', 'scissors', 'Trim video', 'Keep one part of a video.', {
     button: 'Trim',
-    fields: [video(), line('start', 'Start', '0', { placeholder: '0:00' }), line('end', 'End', '', { placeholder: 'to the end' }), saveAs()],
+    fields: [video(), time('start', 'Start', '0', '0:00'), time('end', 'End', '', 'to the end'), saveAs()],
     run: async (o, ctx) => {
       let span;
       return convert(o.files, ctx, {
@@ -247,7 +249,7 @@ export default [
   }),
   vid('video-crop', 'crop', 'Crop video', 'Cut away the edges, or make a video square or upright.', {
     button: 'Crop',
-    fields: [video(), sel('shape', 'Shape', [['1:1', 'Square 1:1'], ['9:16', 'Upright 9:16'], ['4:5', 'Portrait 4:5'], ['16:9', 'Wide 16:9'], ['4:3', 'Classic 4:3'], ['own', 'My own numbers']]), num('width', 'Own width, px', ''), num('height', 'Own height, px', ''), num('left', 'From the left, px', ''), num('top', 'From the top, px', ''), saveAs()],
+    fields: [video(), sel('shape', 'Shape', [['1:1', 'Square 1:1'], ['9:16', 'Upright 9:16'], ['4:5', 'Portrait 4:5'], ['16:9', 'Wide 16:9'], ['4:3', 'Classic 4:3'], ['own', 'My own numbers']]), num('width', 'Own width, px', ''), num('height', 'Own height, px', ''), range('across', 'Keep: left to right, %', 50, 0, 100, 1), range('down', 'Keep: top to bottom, %', 50, 0, 100, 1), saveAs()],
     run: async (o, ctx) => convert(o.files, ctx, {
       suffix: 'crop', format: o.format,
       picture: v => {
@@ -255,15 +257,15 @@ export default [
         if (o.shape === 'own') { w = within(o.width, 'The width', 2, v.width); h = within(o.height, 'The height', 2, v.height); }
         else { const [a, b] = o.shape.split(':').map(Number); w = Math.min(v.width, v.height * a / b); h = Math.min(v.height, v.width * b / a); }
         w = Math.floor(w / 2) * 2; h = Math.floor(h / 2) * 2;
-        const left = Number.isFinite(o.left) ? within(o.left, 'The left edge', 0, v.width - w) : Math.floor((v.width - w) / 2);
-        const top = Number.isFinite(o.top) ? within(o.top, 'The top edge', 0, v.height - h) : Math.floor((v.height - h) / 2);
+        const left = Math.floor((v.width - w) * within(o.across, 'The left to right position', 0, 100) / 100);
+        const top = Math.floor((v.height - h) * within(o.down, 'The top to bottom position', 0, 100) / 100);
         return { crop: { left: Math.round(left), top: Math.round(top), width: w, height: h }, forceTranscode: true, allowTransformationMetadata: false };
       },
     }),
   }),
   vid('video-compress', 'file-archive', 'Compress video', 'Make a video file smaller.', {
     button: 'Compress',
-    fields: [video(), sel('level', 'Aim for', [['medium', 'A good balance'], ['small', 'The smallest file'], ['high', 'The best picture'], ['target', 'A size I choose']]), num('target', 'Size I choose, MB', 10), sel('max', 'Largest height', [['keep', 'As it is'], ['1080', '1080 px'], ['720', '720 px'], ['480', '480 px'], ['360', '360 px']], '720'), saveAs()],
+    fields: [video(), sel('level', 'Aim for', [['medium', 'A good balance'], ['small', 'The smallest file'], ['high', 'The best picture'], ['target', 'A size I choose']]), range('target', 'Size I choose, MB', 10, 0.5, 200, 0.5, { limit: 4000 }), sel('max', 'Largest height', [['keep', 'As it is'], ['1080', '1080 px'], ['720', '720 px'], ['480', '480 px'], ['360', '360 px']], '720'), saveAs()],
     run: async (o, ctx) => {
       let target = null;
       if (o.level === 'target') target = within(o.target, 'The size', .1, 4000) * 1048576;
@@ -311,8 +313,8 @@ export default [
   }),
   vid('video-speed', 'gauge', 'Change video speed', 'Make a video faster or slower.', {
     button: 'Change the speed',
-    fields: [video(), sel('factor', 'Speed', [['0.25', '0.25×'], ['0.5', '0.5×'], ['0.75', '0.75×'], ['1.25', '1.25×'], ['1.5', '1.5×'], ['2', '2×'], ['3', '3×'], ['4', '4×']], '2'), sel('voice', 'Sound', [['keep', 'Same pitch (0.5× to 2×)'], ['tape', 'Pitch moves with the speed'], ['none', 'No sound']]), saveAs()],
-    run: async (o, ctx) => changeSpeed(o.files, ctx, Number(o.factor), o.voice, o.format),
+    fields: [video(), range('factor', 'Speed, times', 2, 0.25, 4, 0.05), sel('voice', 'Sound', [['keep', 'Same pitch (0.5× to 2×)'], ['tape', 'Pitch moves with the speed'], ['none', 'No sound']]), saveAs()],
+    run: async (o, ctx) => changeSpeed(o.files, ctx, within(Number(o.factor), 'The speed', 0.25, 4), o.voice, o.format),
   }),
   vid('video-converter', 'repeat', 'Video converter', 'Turn a video into MP4 or WebM.', {
     button: 'Convert',

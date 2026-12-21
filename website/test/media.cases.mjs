@@ -56,6 +56,11 @@ export default async ({ test, call, assert, tools }) => {
     near(D.seconds(await out('audio-trimmer', { files: f, start: '0.5', end: '1.25', what: 'remove' })), 1.25, .001);
     await assert.rejects(call('audio-trimmer', { files: f, start: '3' }), /after the start/);
   });
+  await test('audio-trimmer: fades and volume on the finished piece', async () => {
+    const s = await out('audio-trimmer', { files: asFile(A), volume: 50, rise: .5 });
+    near(D.peak(s), .25, .001);
+    assert.ok(D.peak(D.slice(s, 0, .02)) < .02);
+  });
   await test('audio-volume: decibels and the clipping warning', async () => {
     const f = asFile(A); near(D.peak(await out('audio-volume', { files: f, amount: -6.0206 })), .25, .001);
     assert.match((await call('audio-volume', { files: f, amount: 12 })).note, /distort/);

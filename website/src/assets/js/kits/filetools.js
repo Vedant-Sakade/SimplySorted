@@ -1,5 +1,5 @@
 // Looking inside, comparing, renaming and sorting through files.
-import { tool, line, num, sel, check, file, whole, plural, utf8 } from './f.js';
+import { tool, line, num, sel, check, color, range, file, whole, plural, utf8 } from './f.js';
 import { identify, extensionOf, isText, hexDump, findBytes, digest } from './filemagic.js';
 import { unhex } from './dev-encode.js';
 import { lineDiff } from './diff.js';
@@ -45,7 +45,7 @@ async function pictures(v, ctx) {
       const t = side ? targetSize(bitmap, { width: side, height: side, grow: false }) : { width: bitmap.width, height: bitmap.height };
       let type = v.format === 'keep' ? f.type : v.format;
       if (!['image/jpeg', 'image/png', 'image/webp'].includes(type)) type = 'image/png';
-      const canvas = render(bitmap, t.width, t.height, { background: type === 'image/jpeg' ? '#fff' : null });
+      const canvas = render(bitmap, t.width, t.height, { background: type === 'image/jpeg' ? v.matte || '#fff' : null });
       bitmap.close?.();
       const blob = await encode(canvas, type, v.quality / 100);
       const stem = v.name.trim() ? v.name.trim().replace(/[\\/:*?"<>|]/g, '-') + `-${String(i + 1).padStart(3, '0')}` : baseName(f.name);
@@ -115,7 +115,7 @@ function zipTool(root) {
 export default [
   files('batch-images', 'images', 'Batch image processor', 'Resize, convert and rename a whole set of pictures in one go.', {
     browserOnly: true, accept: 'image/*', manual: true, button: 'Process pictures',
-    fields: [file('files', 'Drop pictures', 'image/*,.heic,.avif,.svg', { multiple: true, folder: true }), sel('format', 'Save as', [['image/jpeg', 'JPEG'], ['image/png', 'PNG'], ['image/webp', 'WebP'], ['keep', 'Same as now']]), num('side', 'Longest side in pixels (optional)', 1920), sel('quality', 'Quality', [[92, 'High'], [80, 'Medium'], [60, 'Small files']]), line('name', 'New name (optional)', '', { placeholder: 'holiday' })],
+    fields: [file('files', 'Drop pictures', 'image/*,.heic,.avif,.svg', { multiple: true, folder: true }), sel('format', 'Save as', [['image/jpeg', 'JPEG'], ['image/png', 'PNG'], ['image/webp', 'WebP'], ['keep', 'Same as now']]), num('side', 'Longest side in pixels (optional)', 1920), range('quality', 'Quality (JPG and WebP)', 92, 30, 100, 1), color('matte', 'Colour behind clear areas in JPEG', '#ffffff'), line('name', 'New name (optional)', '', { placeholder: 'holiday' })],
     run: pictures,
   }),
   files('batch-rename', 'pencil-line', 'Batch rename', 'Give many files tidy new names and download them as one ZIP.', {

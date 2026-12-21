@@ -9,6 +9,8 @@ import { baseName, size } from '../ui.js';
 const draw = (w, h, paint) => { const c = canvasOf(w, h); paint(brush(c), c); return c; };
 const fonts = async () => { await Promise.all(['700 40px Bricolage', '600 40px Figtree', '400 40px Figtree', '400 40px JetBrains'].map(f => document.fonts.load(f).catch(() => {}))); };
 const FACES = { sans: ['Figtree, sans-serif', 'Clean sans'], display: ['Bricolage, sans-serif', 'Bold sans'], serif: ['Georgia, serif', 'Serif'], mono: ['JetBrains, monospace', 'Code'], poster: ['Impact, "Arial Narrow Bold", Bricolage, sans-serif', 'Poster'] };
+// Rough brightness of a #rrggbb colour, 0 to 1, to pick readable writing.
+const luminance = hex => [1, 3, 5].reduce((sum, at, i) => sum + parseInt(hex.slice(at, at + 2), 16) / 255 * [.2126, .7152, .0722][i], 0);
 const shown = (canvas, name, rows) => ({ canvas, name, rows: [['Size', `${canvas.width} × ${canvas.height} px`], ...(rows || [])] });
 
 async function loadAll(v, ctx, order) {
@@ -77,13 +79,14 @@ const stitch = (id, icon, name, desc, direction) => image(id, icon, name, desc, 
 
 /* frames around screenshots */
 const BACKDROPS = { pine: ['Pine', '#26583f', '#9fd3b3'], dusk: ['Dusk', '#34356b', '#c98bb0'], sand: ['Sand', '#e9d9b6', '#c9774f'], sea: ['Sea', '#123f5c', '#8cc6e0'], paper: ['Paper', '#e8eee3', '#e8eee3'], ink: ['Ink', '#161b18', '#2c3530'], own: ['My colours', null, null], none: ['None (transparent)', null, null] };
-const backdropFields = (value = 'pine') => [sel('back', 'Background', Object.entries(BACKDROPS).map(([k, [n]]) => [k, n]), value), color('one', 'My first colour', '#26583f'), color('two', 'My second colour', '#e2bf70'), range('pad', 'Space around, %', 8, 0, 30, 1), range('shadow', 'Shadow', 50, 0, 100, 1)];
+const backdropFields = (value = 'pine') => [sel('back', 'Background', Object.entries(BACKDROPS).map(([k, [n]]) => [k, n]), value), color('one', 'My first colour', '#26583f'), color('two', 'My second colour', '#e2bf70'), range('pad', 'Space around, %', 8, 0, 30, 1), range('shadow', 'Shadow', 50, 0, 100, 1), range('angle', 'Background angle', 0, -180, 180, 1), range('turn', 'Rotate, degrees', 0, -45, 45, 1)];
 
 function windowed(shot, kind, v) {
-  if (kind === 'none') return draw(shot.width, shot.height, g => { rounded(g, 0, 0, shot.width, shot.height, shot.width * (v.radius ?? 2) / 100); g.clip(); g.drawImage(shot, 0, 0); });
+  const round = v.radius ?? 2;
+  if (kind === 'none') return draw(shot.width, shot.height, g => { rounded(g, 0, 0, shot.width, shot.height, shot.width * round / 100); g.clip(); g.drawImage(shot, 0, 0); });
   const dark = v.theme === 'dark', bar = Math.round(Math.max(34, shot.width * (kind === 'browser' ? .05 : .036)));
   const ink = dark ? '#d7ded8' : '#3d4641', face = dark ? '#272c29' : '#e9ebe8', field = dark ? '#171a18' : '#ffffff';
-  const radius = kind === 'windows' ? bar * .18 : bar * .32;
+  const radius = (kind === 'windows' ? bar * .18 : bar * .32) * round / 2;
   return draw(shot.width, shot.height + bar, g => {
     rounded(g, 0, 0, shot.width, shot.height + bar, radius); g.clip();
     g.fillStyle = face; g.fillRect(0, 0, shot.width, bar);
@@ -131,17 +134,26 @@ function notebook(shot, v) {
     g.fillStyle = body[1]; g.beginPath(); g.roundRect(total / 2 - lidW * .08, lidH, lidW * .16, foot * .32, [0, 0, foot * .3, foot * .3]); g.fill();
   });
 }
+// Gradient line across W × H. At 0 degrees it runs corner to corner; turning it keeps the corners covered.
+export function slant(W, H, degrees = 0) {
+  const a = Math.atan2(H, W) + degrees * Math.PI / 180, x = Math.cos(a), y = Math.sin(a), half = (W * Math.abs(x) + H * Math.abs(y)) / 2;
+  return [W / 2 - x * half, H / 2 - y * half, W / 2 + x * half, H / 2 + y * half];
+}
 function staged(object, v) {
   const unit = Math.max(object.width, object.height), pad = Math.round(unit * v.pad / 100);
-  let W = object.width + pad * 2, H = object.height + pad * 2;
+  const rad = (v.turn || 0) * Math.PI / 180, cos = Math.abs(Math.cos(rad)), sin = Math.abs(Math.sin(rad));
+  const bw = Math.round(object.width * cos + object.height * sin), bh = Math.round(object.width * sin + object.height * cos);
+  let W = bw + pad * 2, H = bh + pad * 2;
   if (v.shape && v.shape !== 'fit') { const [a, b] = v.shape.split(':').map(Number); if (W / H < a / b) W = Math.round(H * a / b); else H = Math.round(W * b / a); }
   return draw(W, H, g => {
     if (v.back !== 'none') {
-      const [, one, two] = BACKDROPS[v.back], l = g.createLinearGradient(0, 0, W, H);
+      const [, one, two] = BACKDROPS[v.back], l = g.createLinearGradient(...slant(W, H, v.angle));
       l.addColorStop(0, one ?? v.one); l.addColorStop(1, two ?? v.two); g.fillStyle = l; g.fillRect(0, 0, W, H);
     }
     if (v.shadow && pad) { g.shadowColor = `rgba(6,16,10,${v.shadow / 160})`; g.shadowBlur = Math.min(pad, unit * .06); g.shadowOffsetY = Math.min(pad, unit * .06) * .45; }
-    g.drawImage(object, Math.round((W - object.width) / 2), Math.round((H - object.height) / 2));
+    g.translate(Math.round((W - bw) / 2) + bw / 2, Math.round((H - bh) / 2) + bh / 2);
+    g.rotate(rad);
+    g.drawImage(object, -object.width / 2, -object.height / 2);
   });
 }
 const mock = (id, icon, name, desc, fields, make) => image(id, icon, name, desc, {
@@ -153,7 +165,7 @@ const mock = (id, icon, name, desc, fields, make) => image(id, icon, name, desc,
     return shown(staged(make(shot, v), v), `${baseName(v.files.name)}-${id.replace(/-(mockup|frame)$/, '')}.png`);
   },
 });
-const framed = (id, icon, name, desc, kind, title) => mock(id, icon, name, desc, [line('title', kind === 'browser' ? 'Address shown' : 'Window title', title), sel('theme', 'Window', [['light', 'Light'], ['dark', 'Dark']]), ...backdropFields()], (shot, v) => windowed(shot, kind, v));
+const framed = (id, icon, name, desc, kind, title) => mock(id, icon, name, desc, [line('title', kind === 'browser' ? 'Address shown' : 'Window title', title), sel('theme', 'Window', [['light', 'Light'], ['dark', 'Dark']]), range('radius', 'Corner roundness', 2, 0, 15, 1), ...backdropFields()], (shot, v) => windowed(shot, kind, v));
 const BODIES = sel('body', 'Body', [['graphite', 'Graphite'], ['silver', 'Silver']]);
 
 /* writing on pictures */
@@ -220,15 +232,15 @@ export default [
   stitch('screenshot-stitch-horizontal', 'columns-3', 'Stitch screenshots across', 'Join screenshots into one wide picture.', 'row'),
   image('contact-sheet', 'gallery-thumbnails', 'Contact sheet', 'A single overview page of many pictures, with their names.', {
     manual: true, button: 'Make the sheet',
-    fields: [pictures(), range('columns', 'Columns', 4, 1, 12, 1, { limit: 20 }), range('cell', 'Thumbnail width, px', 320, 40, 800, 10, { limit: 1600 }), range('gap', 'Spacing, px', 18, 0, 100, 1, { limit: 200 }), line('title', 'Heading (optional)', ''), check('names', 'Print file names', true), check('crop', 'Crop thumbnails to fill'), ORDER, sel('theme', 'Paper', [['light', 'Light'], ['dark', 'Dark']])],
+    fields: [pictures(), range('columns', 'Columns', 4, 1, 12, 1, { limit: 20 }), range('cell', 'Thumbnail width, px', 320, 40, 800, 10, { limit: 1600 }), range('gap', 'Spacing, px', 18, 0, 100, 1, { limit: 200 }), line('title', 'Heading (optional)', ''), check('names', 'Print file names', true), check('crop', 'Crop thumbnails to fill'), ORDER, color('paper', 'Paper colour', '#ffffff')],
     run: async (v, ctx) => {
       await fonts();
       const cols = whole(v.columns, 'the number of columns', 1, 20), cell = whole(v.cell, 'the thumbnail width', 40, 1600), gap = whole(v.gap, 'the spacing', 0, 200);
       const files = v.order === 'name' ? [...v.files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })) : v.files;
       const tall = Math.round(cell * .75), label = v.names ? Math.round(Math.max(18, cell * .09)) : 0, head = v.title.trim() ? Math.round(cell * .28) : 0;
       const rows = Math.ceil(files.length / cols), W = cols * cell + gap * (cols + 1), H = head + rows * (tall + label) + gap * (rows + 1);
-      const dark = v.theme === 'dark', canvas = canvasOf(W, H), g = brush(canvas), failed = [];
-      g.fillStyle = dark ? '#141816' : '#ffffff'; g.fillRect(0, 0, W, H);
+      const dark = luminance(v.paper) < .4, canvas = canvasOf(W, H), g = brush(canvas), failed = [];
+      g.fillStyle = v.paper; g.fillRect(0, 0, W, H);
       g.fillStyle = dark ? '#e8eee3' : '#1a1f1b'; g.textBaseline = 'middle';
       if (head) { g.font = `700 ${head * .42}px Bricolage, sans-serif`; g.fillText(v.title.trim(), gap, gap / 2 + head / 2, W - gap * 2); }
       for (const [i, f] of files.entries()) {
@@ -268,7 +280,7 @@ export default [
     },
   }),
 
-  mock('screenshot-studio', 'app-window', 'Screenshot studio', 'Dress up a screenshot with a window, a backdrop and a shadow.', [sel('frame', 'Window', [['macos', 'Mac window'], ['browser', 'Browser'], ['windows', 'Windows window'], ['none', 'No window']]), line('title', 'Title or address', ''), sel('theme', 'Window colour', [['light', 'Light'], ['dark', 'Dark']]), range('radius', 'Corners without a window, %', 2, 0, 15, 1), sel('shape', 'Final shape', [['fit', 'Fit the picture'], ...RATIOS]), ...backdropFields('dusk')], (shot, v) => windowed(shot, v.frame, v)),
+  mock('screenshot-studio', 'app-window', 'Screenshot studio', 'Dress up a screenshot with a window, a backdrop and a shadow.', [sel('frame', 'Window', [['macos', 'Mac window'], ['browser', 'Browser'], ['windows', 'Windows window'], ['none', 'No window']]), line('title', 'Title or address', ''), sel('theme', 'Window colour', [['light', 'Light'], ['dark', 'Dark']]), range('radius', 'Corner roundness', 2, 0, 15, 1), sel('shape', 'Final shape', [['fit', 'Fit the picture'], ...RATIOS]), ...backdropFields('dusk')], (shot, v) => windowed(shot, v.frame, v)),
   framed('browser-mockup', 'panel-top', 'Browser mockup', 'Put a screenshot inside a browser window.', 'browser', 'example.com'),
   framed('macos-window-frame', 'app-window-mac', 'Mac window frame', 'Frame a screenshot like a Mac window.', 'macos', 'Untitled'),
   framed('windows-window-frame', 'square-square', 'Windows window frame', 'Frame a screenshot like a Windows window.', 'windows', 'Untitled'),

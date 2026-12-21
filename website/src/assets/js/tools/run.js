@@ -104,6 +104,18 @@ export function control(f, changed, { first = false } = {}) {
     hex.addEventListener('change', () => { hex.value = input.value; });
     return { node: el('div', { class: 'field' }, el('span', {}, f.label), el('span', { class: 'colour-pair' }, input, hex)), get: () => input.value, set };
   }
+  if (f.scrub) {
+    // A time typed by hand, with a slider over the file's length once that is known.
+    const input = el('input', { class: 'input', type: 'text', 'data-id': f.id, 'aria-label': f.label, placeholder: f.placeholder, autocomplete: 'off', spellcheck: 'false' });
+    const slider = el('input', { type: 'range', min: 0, step: .01, hidden: true, 'data-id': `${f.id}-slider`, 'aria-label': `${f.label}, slider` });
+    input.value = value;
+    const seconds = text => text.trim().split(':').reduce((total, part) => total * 60 + Number(part), 0);
+    const place = () => { const t = input.value.trim() ? seconds(input.value) : f.scrub === 'end' ? Number(slider.max) : 0; if (Number.isFinite(t)) slider.value = t; };
+    input.addEventListener('input', () => { place(); changed(false); });
+    slider.addEventListener('input', () => { const t = Math.round(slider.value * 100) / 100; input.value = `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`; changed(false); });
+    const length = total => { slider.hidden = !total; if (total) { slider.max = total; place(); } };
+    return { node: el('div', { class: 'field' }, el('span', {}, f.label), input, slider), get: () => input.value, set: v => { input.value = v; place(); }, length };
+  }
   const type = { line: 'text', num: 'number' }[f.type] || f.type;
   const input = el('input', { class: `input${f.mono ? ' mono' : ''}`, type, 'data-id': f.id, step: type === 'number' ? f.step || 'any' : type === 'time' ? f.step : null, 'aria-label': type === 'password' ? f.label : null, min: f.min, max: f.max, placeholder: f.placeholder, autocomplete: 'off', spellcheck: 'false' });
   input.value = value;
@@ -126,6 +138,7 @@ async function form(root, def) {
 
   let timer, round = 0, busy = false, again = false;
   const changed = now => {
+    measure();
     if (def.manual) { out.replaceChildren(); status.textContent = ''; return; }
     clearTimeout(timer); timer = setTimeout(go, now ? 0 : 180);
   };
@@ -137,6 +150,22 @@ async function form(root, def) {
     controls.set(f.id, c);
   }
   const values = () => Object.fromEntries([...controls].map(([k, c]) => [k, c.get()]));
+
+  // Time sliders need to know how long the chosen file is.
+  let timed = null;
+  function measure() {
+    const sliders = fields.filter(f => f.scrub).map(f => controls.get(f.id));
+    const file = sliders.length ? controls.get(fields.find(f => f.type === 'file').id)?.get() : null;
+    if (!sliders.length || file === timed) return;
+    timed = file;
+    for (const c of sliders) c.length(0);
+    if (!file) return;
+    // A video element also reads the length of sound files.
+    const player = el('video', { preload: 'metadata' }), done = () => URL.revokeObjectURL(player.src);
+    player.addEventListener('loadedmetadata', () => { if (timed === file && Number.isFinite(player.duration)) for (const c of sliders) c.length(player.duration); done(); });
+    player.addEventListener('error', done);
+    player.src = URL.createObjectURL(file);
+  }
 
   const button = def.button || def.manual ? el('button', { class: 'button button-solid', type: 'button', 'data-run': true, onclick: () => go() }, def.button || 'Run') : null;
 

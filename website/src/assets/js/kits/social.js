@@ -1,5 +1,5 @@
 // Social media: pictures at the sizes platforms use, and tidy writing for posts.
-import { tool, textTool, area, line, num, sel, check, color, file, whole, lines, plural } from './f.js';
+import { tool, textTool, area, line, num, sel, check, color, range, file, whole, lines, plural } from './f.js';
 import { el, dropZone, save } from '../ui.js';
 
 const social = (id, icon, name, desc, more) => tool(id, 'social', icon, name, desc, more);
@@ -14,6 +14,12 @@ export const SIZES = {
 // Source rectangle that fills the target without stretching.
 export const cover = (sw, sh, dw, dh) => { const s = Math.max(dw / sw, dh / sh); return [(sw - dw / s) / 2, (sh - dh / s) / 2, dw / s, dh / s]; };
 export const contain = (sw, sh, dw, dh) => { const s = Math.min(dw / sw, dh / sh); return [(dw - sw * s) / 2, (dh - sh * s) / 2, sw * s, sh * s]; };
+
+// Zooms a cover crop and slides it: across and down run from -100 to 100, 0 is the middle.
+export const framed = (W, H, [, , sw, sh], { zoom = 100, across = 0, down = 0 }) => {
+  const w = sw / (zoom / 100), h = sh / (zoom / 100);
+  return [(W - w) / 2 * (1 - across / 100), (H - h) / 2 * (1 - down / 100), w, h];
+};
 
 const FONTS = { display: ['Bricolage', 'Bold sans'], body: ['Figtree', 'Clean sans'], serif: ['Georgia, serif', 'Serif'], mono: ['JetBrains', 'Code'] };
 const toBlob = (canvas, type) => new Promise((res, rej) => canvas.toBlob(b => b ? res(b) : rej(new Error('This picture is too large for the browser.')), type, .92));
@@ -37,13 +43,16 @@ function paint(canvas, s) {
   if (s.round) { g.beginPath(); g.arc(w / 2, h / 2, Math.min(w, h) / 2, 0, Math.PI * 2); g.clip(); }
   if (s.style === 'solid') g.fillStyle = s.one;
   else if (s.style === 'radial') { const r = g.createRadialGradient(w * .3, h * .25, 0, w * .5, h * .5, Math.hypot(w, h) * .7); r.addColorStop(0, s.one); r.addColorStop(1, s.two); g.fillStyle = r; }
-  else { const l = g.createLinearGradient(0, 0, w, h); l.addColorStop(0, s.one); l.addColorStop(1, s.two); g.fillStyle = l; }
+  else { const l = g.createLinearGradient(0, 0, w, h); l.addColorStop(0, s.one); l.addColorStop(1, s.style === 'corners' ? s.one : s.two); g.fillStyle = l; }
   g.fillRect(0, 0, w, h);
+  if (s.style === 'corners') for (const [x, y, hex] of [[w, 0, s.two], [0, h, s.three], [w, h, s.four]]) {
+    const r = g.createRadialGradient(x, y, 0, x, y, Math.hypot(w, h) * .75); r.addColorStop(0, hex); r.addColorStop(1, `${hex}00`); g.fillStyle = r; g.fillRect(0, 0, w, h);
+  }
   if (s.photo) {
     if (s.fit === 'contain') g.drawImage(s.photo, ...contain(s.photo.width, s.photo.height, w, h));
     else {
       let [sx, sy, sw, sh] = cover(s.photo.width, s.photo.height, w, h);
-      const z = s.zoom / 100; sx += sw * (1 - 1 / z) / 2; sy += sh * (1 - 1 / z) / 2; sw /= z; sh /= z;
+      [sx, sy, sw, sh] = framed(s.photo.width, s.photo.height, [sx, sy, sw, sh], s);
       g.drawImage(s.photo, sx, sy, sw, sh, 0, 0, w, h);
     }
     if (s.shade > 0) { g.fillStyle = `rgba(0,0,0,${s.shade / 100})`; g.fillRect(0, 0, w, h); }
@@ -68,11 +77,11 @@ function paint(canvas, s) {
 }
 
 function studio(root, { preset, choose = false, round = false }) {
-  const s = { size: preset === 'profile' ? 12 : 8, style: 'linear', one: '#26583f', two: '#0f241a', ink: '#f6f9f3', title: preset === 'profile' ? '' : 'Your headline here', sub: preset === 'profile' ? '' : 'A short line that says a little more', align: 'center', place: 'middle', font: 'display', photo: null, fit: 'cover', zoom: 100, shade: preset === 'profile' ? 0 : 30, round: false };
+  const s = { size: preset === 'profile' ? 12 : 8, style: 'linear', one: '#26583f', two: '#0f241a', three: '#e2bf70', four: '#123f5c', ink: '#f6f9f3', title: preset === 'profile' ? '' : 'Your headline here', sub: preset === 'profile' ? '' : 'A short line that says a little more', align: 'center', place: 'middle', font: 'display', photo: null, fit: 'cover', zoom: 100, across: 0, down: 0, shade: preset === 'profile' ? 0 : 30, round: false };
   const canvas = el('canvas', { class: 'preview preview-wide', role: 'img', 'aria-label': 'Preview' });
   const status = el('p', { class: 'status', role: 'status' }), label = el('p', { class: 'hint center' });
-  let key = preset;
-  const draw = () => { const [name, w, h] = SIZES[key]; if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } s.round = round && roundBox.checked; paint(canvas, s); label.textContent = `${name}, ${w} × ${h} pixels`; };
+  let key = preset, extra = [];
+  const draw = () => { for (const node of extra) node.hidden = s.style !== 'corners'; const [name, w, h] = SIZES[key]; if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } s.round = round && roundBox.checked; paint(canvas, s); label.textContent = `${name}, ${w} × ${h} pixels`; };
   const bind = (id, labelText, node, wide) => { node.setAttribute('data-id', id); node.value = s[id]; node.addEventListener('input', () => { s[id] = node.type === 'range' ? Number(node.value) : node.value; draw(); }); return el('label', { class: `field${wide ? ' wide' : ''}` }, el('span', {}, labelText), node); };
   const input = (type, extra = {}) => el('input', { class: type === 'color' || type === 'range' ? false : 'input', type, ...extra });
   const pickOne = list => el('select', { class: 'input' }, ...list.map(([v, t]) => el('option', { value: v }, t)));
@@ -93,14 +102,15 @@ function studio(root, { preset, choose = false, round = false }) {
       save(await toBlob(from, type), `${key}.${ext}`);
     } catch (error) { status.textContent = error.message; status.dataset.error = ''; }
   } }, `Download ${ext.toUpperCase()}`);
+  extra = [bind('three', 'Colour 3', input('color')), bind('four', 'Colour 4', input('color'))];
   root.append(el('div', { class: 'work' },
     el('section', { class: 'box', 'aria-label': 'Design' }, zone, remove, status,
       el('div', { class: 'options' }, choose ? el('label', { class: 'field wide' }, el('span', {}, 'Size'), sizes) : null,
         bind('title', 'Headline', text(2), true), bind('sub', 'Second line', text(2), true),
-        bind('style', 'Background', pickOne([['linear', 'Gradient'], ['radial', 'Soft glow'], ['solid', 'One colour']])), bind('one', 'Colour 1', input('color')), bind('two', 'Colour 2', input('color')), bind('ink', 'Text colour', input('color')),
+        bind('style', 'Background', pickOne([['linear', 'Gradient'], ['radial', 'Soft glow'], ['solid', 'One colour'], ['corners', 'Four colours']])), bind('one', 'Colour 1', input('color')), bind('two', 'Colour 2', input('color')), ...extra, bind('ink', 'Text colour', input('color')),
         bind('font', 'Typeface', pickOne(Object.entries(FONTS).map(([k, [, n]]) => [k, n]))), bind('size', 'Text size', input('range', { min: 3, max: 20, step: .5 })),
         bind('align', 'Align', pickOne([['left', 'Left'], ['center', 'Centre'], ['right', 'Right']])), bind('place', 'Position', pickOne([['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']])),
-        bind('fit', 'Photo', pickOne([['cover', 'Fill the frame'], ['contain', 'Show all of it']])), bind('zoom', 'Photo zoom', input('range', { min: 100, max: 300, step: 5 })), bind('shade', 'Darken photo', input('range', { min: 0, max: 85, step: 5 })),
+        bind('fit', 'Photo', pickOne([['cover', 'Fill the frame'], ['contain', 'Show all of it']])), bind('zoom', 'Photo zoom', input('range', { min: 100, max: 300, step: 5 })), bind('across', 'Photo left or right', input('range', { min: -100, max: 100, step: 1 })), bind('down', 'Photo up or down', input('range', { min: -100, max: 100, step: 1 })), bind('shade', 'Darken photo', input('range', { min: 0, max: 85, step: 5 })),
         round ? el('label', { class: 'check' }, roundBox, el('span', {}, 'Round, with clear corners')) : null)),
     el('section', { class: 'box', 'aria-label': 'Result' }, canvas, label, el('div', { class: 'row center' }, download('image/png', 'png'), download('image/jpeg', 'jpg')))));
   draw();
@@ -118,7 +128,7 @@ async function resize(v) {
       const [, w, h] = SIZES[key], canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
       const g = canvas.getContext('2d'); g.imageSmoothingQuality = 'high';
       g.fillStyle = v.fill; g.fillRect(0, 0, w, h);
-      if (v.fit === 'crop') g.drawImage(bitmap, ...cover(bitmap.width, bitmap.height, w, h), 0, 0, w, h);
+      if (v.fit === 'crop') g.drawImage(bitmap, ...framed(bitmap.width, bitmap.height, cover(bitmap.width, bitmap.height, w, h), v), 0, 0, w, h);
       else {
         if (v.fit === 'blur') { g.filter = `blur(${Math.round(Math.min(w, h) / 25)}px)`; g.drawImage(bitmap, ...cover(bitmap.width, bitmap.height, w, h), -40, -40, w + 80, h + 80); g.filter = 'none'; }
         g.drawImage(bitmap, ...contain(bitmap.width, bitmap.height, w, h));
@@ -198,7 +208,7 @@ export const keepBreaks = text => lines(text.replace(/[ \t]+$/gm, '')).map(l => 
 export default [
   social('social-image-maker', 'image-plus', 'Social image maker', 'Headline, colours and photo, sized for any platform.', { mount: root => studio(root, { preset: 'instagram-post', choose: true }), accept: 'image/*' }),
   social('social-image-resizer', 'crop', 'Social image resizer', 'Fit a picture to every platform size at once.', {
-    fields: [file('files', 'Drop pictures', 'image/*', { multiple: true }), sel('preset', 'Size', [['all', 'Every size'], ...Object.entries(SIZES).map(([k, [n, w, h]]) => [k, `${n} (${w} × ${h})`])], 'instagram-post'), sel('fit', 'Fit', [['crop', 'Crop to fill'], ['blur', 'All of it, on a blurred copy'], ['pad', 'All of it, on a colour']]), color('fill', 'Colour behind', '#e8eee3'), sel('format', 'Save as', [['jpg', 'JPG'], ['png', 'PNG']])],
+    fields: [file('files', 'Drop pictures', 'image/*', { multiple: true }), sel('preset', 'Size', [['all', 'Every size'], ...Object.entries(SIZES).map(([k, [n, w, h]]) => [k, `${n} (${w} × ${h})`])], 'instagram-post'), sel('fit', 'Fit', [['crop', 'Crop to fill'], ['blur', 'All of it, on a blurred copy'], ['pad', 'All of it, on a colour']]), color('fill', 'Colour behind', '#e8eee3'), range('zoom', 'Zoom when cropping, %', 100, 100, 300, 5), range('across', 'Crop left or right', 0, -100, 100, 1), range('down', 'Crop up or down', 0, -100, 100, 1), sel('format', 'Save as', [['jpg', 'JPG'], ['png', 'PNG']])],
     button: 'Make the pictures', manual: true, browserOnly: true, accept: 'image/*', run: resize,
   }),
   sizeTool('instagram-post-image', 'square', 'Instagram post picture', 'A square post at 1080 × 1080.', 'instagram-post'),

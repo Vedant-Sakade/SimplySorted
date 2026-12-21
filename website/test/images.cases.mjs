@@ -1,6 +1,8 @@
 import * as P from '../src/assets/js/kits/pixels.js';
 import { cropBox, sizeFor } from '../src/assets/js/kits/image-batch.js';
-import { spot } from '../src/assets/js/kits/image-compose.js';
+import { coverZoom } from '../src/assets/js/kits/imagekit.js';
+import { framed } from '../src/assets/js/kits/social.js';
+import { spot, slant } from '../src/assets/js/kits/image-compose.js';
 
 export default async ({ test, call, assert }) => {
   const img = (width, ...pixels) => ({ width, height: pixels.length / width, data: new Uint8ClampedArray(pixels.flat()) });
@@ -21,6 +23,22 @@ export default async ({ test, call, assert }) => {
     const grey = px(P.hueSat(img(1, [90, 90, 90, 255]), 120, 50, 0), 0);
     assert.ok(grey.slice(0, 3).every(v => Math.abs(v - 90) <= 1), String(grey));
     assert.deepEqual(px(P.adjust(img(1, [90, 120, 200, 255])), 0), [90, 120, 200, 255]);
+  });
+  await test('image pixels: shadows, highlights, vibrance and tint', () => {
+    const tone = (c, how) => px(P.adjust(img(1, c), how), 0);
+    const dark = [40, 40, 40, 255], light = [220, 220, 220, 255];
+    assert.ok(tone(dark, { shadows: 80 })[0] - 40 > tone(light, { shadows: 80 })[0] - 220);
+    assert.ok(220 - tone(light, { highlights: -80 })[0] > 40 - tone(dark, { highlights: -80 })[0]);
+    assert.ok(tone([150, 120, 120, 255], { vibrance: 100 })[0] - 150 > 0);
+    assert.ok(tone([100, 100, 100, 255], { tint: 60 })[1] < 100);
+  });
+  await test('image geometry: straighten zoom, gradient angle and photo position', () => {
+    const close = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
+    assert.equal(coverZoom(400, 200, 0), 1);
+    assert.ok(Math.abs(coverZoom(100, 100, 45) - Math.SQRT2) < 1e-9);
+    assert.ok(close(slant(400, 200, 0), [0, 0, 400, 200]));
+    assert.ok(close(framed(400, 200, [100, 0, 200, 200], {}), [100, 0, 200, 200]));
+    assert.ok(close(framed(400, 200, [100, 0, 200, 200], { across: 100 }), [0, 0, 200, 200]));
   });
   await test('image pixels: blur keeps flat colour and ignores clear pixels', () => {
     assert.deepEqual(px(P.blur(flat(6, 6, [40, 80, 120, 255]), 3), 14), [40, 80, 120, 255]);

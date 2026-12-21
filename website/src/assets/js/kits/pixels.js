@@ -157,11 +157,21 @@ export function hueSat(img, hue = 0, saturation = 0, lightness = 0) {
     for (let c = 0; c < 3; c++) { let v = clamp(y + (turned[c] - y) * s); v = l >= 0 ? v + (255 - v) * l : v * (1 + l); d[i + c] = v; }
   });
 }
-export function adjust(img, { brightness = 0, contrast = 0, saturation = 0, exposure = 0, warmth = 0 } = {}) {
+export function adjust(img, { brightness = 0, contrast = 0, saturation = 0, exposure = 0, warmth = 0, tint = 0, highlights = 0, shadows = 0, vibrance = 0 } = {}) {
   const gain = 2 ** exposure, k = (259 * (contrast * 1.28 + 255)) / (255 * (259 - contrast * 1.28));
   const channel = shift => table(v => k * (clamp(v * gain) + brightness * 1.28 + shift - 128) + 128);
-  const r = channel(warmth * .5), g = channel(0), b = channel(-warmth * .5), s = 1 + saturation / 100;
-  return each(img, (d, i) => { const R = r[d[i]], G = g[d[i + 1]], B = b[d[i + 2]], y = lum(R, G, B); d[i] = y + (R - y) * s; d[i + 1] = y + (G - y) * s; d[i + 2] = y + (B - y) * s; });
+  const r = channel(warmth * .5), g = channel(-tint * .5), b = channel(-warmth * .5), s = 1 + saturation / 100;
+  return each(img, (d, i) => {
+    let R = r[d[i]], G = g[d[i + 1]], B = b[d[i + 2]], y = lum(R, G, B);
+    if (shadows || highlights) {
+      // Shadows move the dark end and highlights the bright end, leaving the other end alone.
+      const t = y / 255, lift = .8 * (shadows * (1 - t) ** 2 + highlights * t * t);
+      R = clamp(R + lift); G = clamp(G + lift); B = clamp(B + lift); y = lum(R, G, B);
+    }
+    // Vibrance strengthens dull colours more than ones that are already vivid.
+    const amount = vibrance ? s * (1 + vibrance / 100 * (1 - (Math.max(R, G, B) - Math.min(R, G, B)) / 255)) : s;
+    d[i] = y + (R - y) * amount; d[i + 1] = y + (G - y) * amount; d[i + 2] = y + (B - y) * amount;
+  });
 }
 export function vision(img, m) {
   const lin = Float32Array.from({ length: 256 }, (_, i) => linear(i));

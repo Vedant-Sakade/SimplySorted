@@ -45,13 +45,22 @@ export function paint(canvas, img) {
 }
 export const fromPixels = img => paint(canvasOf(img.width, img.height), img);
 
-export async function blobOf(canvas, format = 'png', quality = 92) {
+// The zoom that stops a picture tilted by this angle from showing empty corners.
+export const coverZoom = (w, h, degrees) => { const a = Math.abs(degrees) * Math.PI / 180; return Math.cos(a) + Math.sin(a) * Math.max(w / h, h / w); };
+export function straighten(source, degrees) {
+  if (!degrees) return source;
+  const { width: w, height: h } = source, out = canvasOf(w, h), g = brush(out), z = coverZoom(w, h, degrees);
+  g.translate(w / 2, h / 2); g.rotate(degrees * Math.PI / 180); g.drawImage(source, -w * z / 2, -h * z / 2, w * z, h * z);
+  return out;
+}
+
+export async function blobOf(canvas, format = 'png', quality = 92, matte = '#ffffff') {
   const type = TYPES[format];
   let source = canvas;
   if (type === 'image/jpeg') {
-    // JPEG has no transparency; clear areas become white rather than black.
+    // JPEG has no transparency; clear areas get the matte colour rather than turning black.
     source = canvasOf(canvas.width, canvas.height);
-    const g = brush(source); g.fillStyle = '#ffffff'; g.fillRect(0, 0, source.width, source.height); g.drawImage(canvas, 0, 0);
+    const g = brush(source); g.fillStyle = matte; g.fillRect(0, 0, source.width, source.height); g.drawImage(canvas, 0, 0);
   }
   const blob = await new Promise(res => source.toBlob(res, type, quality / 100));
   if (!blob) throw new Error('This picture is too large for the browser.');
@@ -77,7 +86,7 @@ export async function each(v, ctx, work, { suffix = '', format, quality = 92, zi
       const start = flatten(bitmap);
       const canvas = await work(start, bitmap, i, f);
       const as = formatOf(f, format ?? v.format ?? 'png');
-      const blob = await blobOf(canvas, as, v.quality ? Number(v.quality) : quality);
+      const blob = await blobOf(canvas, as, v.quality ? Number(v.quality) : quality, v.matte);
       made.push({ name: uniqueName(`${baseName(f.name)}${suffix ? `-${suffix}` : ''}.${as}`, taken), blob, note: `${canvas.width} × ${canvas.height}, ${size(blob.size)}` });
       bitmap.close?.();
       start.width = start.height = 0;

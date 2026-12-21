@@ -61,14 +61,16 @@ const cut = (id, icon, name, desc, suffix, fields, change, more = {}) => image(i
 
 export default [
   image('photo-editor', 'sliders-horizontal', 'Photo editor', 'Light, colour, detail and framing in one place.', {
-    fields: [pictures(), range('exposure', 'Exposure', 0, -200, 200, 5), range('brightness', 'Brightness', 0, -100, 100, 1), range('contrast', 'Contrast', 0, -100, 100, 1), range('saturation', 'Saturation', 0, -100, 100, 1), range('warmth', 'Warmth', 0, -100, 100, 1), range('sharp', 'Sharpen', 0, 0, 100, 1), range('soft', 'Blur', 0, 0, 40, 1), range('edge', 'Vignette', 0, 0, 100, 1), sel('turn', 'Turn', [[0, 'None'], [90, 'Right'], [180, 'Half'], [270, 'Left']]), sel('flip', 'Mirror', [['none', 'None'], ['h', 'Left to right'], ['v', 'Top to bottom']]), saveAs('jpg')],
+    fields: [pictures(), range('exposure', 'Exposure', 0, -200, 200, 5), range('brightness', 'Brightness', 0, -100, 100, 1), range('contrast', 'Contrast', 0, -100, 100, 1), range('highlights', 'Highlights', 0, -100, 100, 1), range('shadows', 'Shadows', 0, -100, 100, 1), range('saturation', 'Saturation', 0, -100, 100, 1), range('vibrance', 'Vibrance', 0, -100, 100, 1), range('warmth', 'Warmth', 0, -100, 100, 1), range('tint', 'Tint, green to pink', 0, -100, 100, 1), range('sharp', 'Sharpen', 0, 0, 100, 1), range('soft', 'Blur', 0, 0, 40, 1), range('edge', 'Vignette', 0, 0, 100, 1), range('grain', 'Grain', 0, 0, 100, 1), sel('turn', 'Turn', [[0, 'None'], [90, 'Right'], [180, 'Half'], [270, 'Left']]), sel('flip', 'Mirror', [['none', 'None'], ['h', 'Left to right'], ['v', 'Top to bottom']]), saveAs('jpg')],
     stack: false,
     run: (v, ctx) => each(v, ctx, async canvas => {
       const img = pixels(canvas);
-      if (v.exposure || v.brightness || v.contrast || v.saturation || v.warmth) P.adjust(img, { exposure: v.exposure / 100, brightness: v.brightness, contrast: v.contrast, saturation: v.saturation, warmth: v.warmth });
+      const tone = ['brightness', 'contrast', 'saturation', 'warmth', 'tint', 'highlights', 'shadows', 'vibrance'];
+      if (v.exposure || tone.some(k => v[k])) P.adjust(img, { exposure: v.exposure / 100, ...Object.fromEntries(tone.map(k => [k, v[k]])) });
       if (v.soft) P.blur(img, scaled(img, v.soft / 3));
       if (v.sharp) P.sharpen(img, v.sharp / 50, Math.max(1, scaled(img, 1)));
       if (v.edge) P.vignette(img, v.edge / 100, .4);
+      if (v.grain) P.grain(img, v.grain * .6);
       paint(canvas, img);
       const { render } = await import('../imaging.js');
       return Number(v.turn) || v.flip !== 'none' ? render(canvas, canvas.width, canvas.height, { turn: Number(v.turn), flip: v.flip }) : canvas;

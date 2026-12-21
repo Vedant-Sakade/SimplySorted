@@ -18,12 +18,20 @@ function collection() {
   const images = mode === 'from-images';
   const items = [];
   const list = el('ul', { class: 'files' });
-  let pageSize = 'fit';
+  let pageSize = 'fit', chosen = false;
+  const slider = (id, label, min, max, value) => {
+    const node = el('input', { type: 'range', min, max, value, 'data-id': id }), shown = el('output', {}, String(value));
+    node.addEventListener('input', () => { shown.textContent = node.value; if (id === 'margin') chosen = true; progress.clear(); });
+    return { node, shown, field: el('label', { class: 'field' }, el('span', {}, label), el('span', { class: 'range' }, node, shown)) };
+  };
+  // Until it is moved, the margin follows the page size: none when the page is the picture itself.
+  const margins = slider('margin', 'Margin, points', 0, 100, 0), quality = slider('quality', 'Picture quality, %', 40, 100, 92);
   const go = el('button', { class: 'button button-solid', type: 'button', disabled: true, onclick: run }, images ? 'Make the PDF' : 'Merge');
   const clear = el('button', { class: 'button', type: 'button', onclick: () => { items.length = 0; progress.clear(); zone.reset(); draw(); } }, 'Clear all');
   const zone = dropZone(root, { title: images ? 'Drop pictures' : 'Drop PDFs', onFiles: files => { items.push(...files); progress.clear(); draw(); } });
   const box = el('section', { class: 'box', hidden: true }, el('h2', {}, 'Order'), list,
-    images ? segmented('Page size', [['fit', 'Same as picture'], ['a4', 'A4'], ['letter', 'Letter']], 'fit', v => pageSize = v) : null,
+    images ? segmented('Page size', [['fit', 'Same as picture'], ['a4', 'A4'], ['letter', 'Letter']], 'fit', v => { pageSize = v; if (!chosen) margins.shown.textContent = margins.node.value = v === 'fit' ? 0 : 24; }) : null,
+    images ? el('div', { class: 'options' }, margins.field, quality.field) : null,
     el('div', { class: 'row' }, go, clear), progress.node);
   root.append(zone, box);
 
@@ -56,10 +64,10 @@ function collection() {
         const canvas = render(bitmap, bitmap.width, bitmap.height, { background: '#fff' });
         bitmap.close?.();
         const png = file.type === 'image/png';
-        const blob = await encode(canvas, png ? 'image/png' : 'image/jpeg', 0.92);
+        const blob = await encode(canvas, png ? 'image/png' : 'image/jpeg', quality.node.value / 100);
         const picture = await out[png ? 'embedPng' : 'embedJpg'](await blob.arrayBuffer());
-        const [w, h] = pageSize === 'fit' ? [canvas.width * 0.75, canvas.height * 0.75] : (() => { const s = pageSize === 'a4' ? [595.28, 841.89] : [612, 792]; return canvas.width > canvas.height ? [s[1], s[0]] : s; })();
-        const margin = pageSize === 'fit' ? 0 : 24;
+        const margin = Number(margins.node.value);
+        const [w, h] = pageSize === 'fit' ? [canvas.width * 0.75 + margin * 2, canvas.height * 0.75 + margin * 2] : (() => { const s = pageSize === 'a4' ? [595.28, 841.89] : [612, 792]; return canvas.width > canvas.height ? [s[1], s[0]] : s; })();
         const scale = Math.min((w - margin * 2) / picture.width, (h - margin * 2) / picture.height);
         out.addPage([w, h]).drawImage(picture, { x: (w - picture.width * scale) / 2, y: (h - picture.height * scale) / 2, width: picture.width * scale, height: picture.height * scale });
       }

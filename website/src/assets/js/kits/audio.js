@@ -123,15 +123,22 @@ export default [
   }),
   audio('audio-trimmer', 'scissors', 'Audio trimmer', 'Keep one part of a recording, or cut it out.', {
     button: 'Trim',
-    fields: [sound(), line('start', 'Start', '0', { placeholder: '0:00' }), line('end', 'End', '', { placeholder: 'to the end' }), sel('what', 'What to do', [['keep', 'Keep this part'], ['remove', 'Cut this part out']]), range('edge', 'Fade at the cuts, seconds', 0.01, 0, 1, 0.01, { limit: 10 })],
+    fields: [sound(), { ...line('start', 'Start', '0', { placeholder: '0:00' }), scrub: 'start' }, { ...line('end', 'End', '', { placeholder: 'to the end' }), scrub: 'end' }, sel('what', 'What to do', [['keep', 'Keep this part'], ['remove', 'Cut this part out']]), range('edge', 'Fade at the cuts, seconds', 0.01, 0, 1, 0.01, { limit: 10 }), range('rise', 'Fade in, seconds', 0, 0, 10, 0.5, { limit: 60 }), range('fall', 'Fade out, seconds', 0, 0, 10, 0.5, { limit: 60 }), range('volume', 'Volume, %', 100, 0, 200, 5, { limit: 400 })],
     run: async (v, ctx) => {
       const s = await decode(v.files, ctx), total = D.seconds(s);
       const a = moment(v.start, 0, 'the start'), b = Math.min(total, moment(v.end, total, 'the end')), edge = within(v.edge, 'The fade', 0, 10);
       const part = D.slice(s, a, b);
-      if (v.what === 'keep') return made(D.fade(part, edge, edge), named(v.files, 'trim'), { rows: [['Kept', `${clock(a)} to ${clock(b)}`]] });
+      // The fades and the volume apply to the finished piece.
+      const finish = (piece, name, rows) => {
+        const faded = D.fade(piece, within(v.rise, 'The fade in', 0, 60), within(v.fall, 'The fade out', 0, 60));
+        if (v.volume === 100) return made(faded, name, { rows });
+        const { sound: loud, clipped } = D.gain(faded, within(v.volume, 'The volume', 0, 400) / 100);
+        return made(loud, name, { rows, note: clipped ? 'Some peaks were too loud and were flattened, which can distort. Lower the volume.' : undefined });
+      };
+      if (v.what === 'keep') return finish(D.fade(part, edge, edge), named(v.files, 'trim'), [['Kept', `${clock(a)} to ${clock(b)}`]]);
       const sides = [a > 0 ? D.fade(D.slice(s, 0, a), 0, edge) : null, b < total ? D.fade(D.slice(s, b, total), edge, 0) : null].filter(Boolean);
       if (!sides.length) throw new Error('That would cut out the whole recording.');
-      return made(sides.length > 1 ? D.join(sides) : sides[0], named(v.files, 'cut'), { rows: [['Removed', `${clock(a)} to ${clock(b)}`]] });
+      return finish(sides.length > 1 ? D.join(sides) : sides[0], named(v.files, 'cut'), [['Removed', `${clock(a)} to ${clock(b)}`]]);
     },
   }),
   audio('extract-audio', 'file-audio', 'Extract sound from a video', 'Save just the sound of a video.', {

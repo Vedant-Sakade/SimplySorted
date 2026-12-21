@@ -220,25 +220,24 @@ function fontPreview(root) {
 const STACKS = [['Bricolage', 'Bricolage Grotesque'], ['Figtree', 'Figtree'], ['JetBrains', 'JetBrains Mono'], ['Georgia, serif', 'Georgia'], ['"Times New Roman", serif', 'Times New Roman'], ['system-ui, sans-serif', 'System interface'], ['Verdana, sans-serif', 'Verdana'], ['"Trebuchet MS", sans-serif', 'Trebuchet'], ['"Courier New", monospace', 'Courier New']];
 const PAIRS = [['Editorial', 'Georgia, serif', 'system-ui, sans-serif'], ['Modern', 'Bricolage', 'Figtree'], ['Classic', '"Times New Roman", serif', 'Georgia, serif'], ['Friendly', '"Trebuchet MS", sans-serif', 'Verdana, sans-serif'], ['Technical', 'JetBrains', 'Figtree']];
 function fontPairing(root) {
-  const s = { head: 'Bricolage', body: 'Figtree', weight: '700', size: 17, ratio: 1.333 };
+  const s = { head: 'Bricolage', body: 'Figtree', weight: '700', size: 17, ratio: 1.333, leading: 1.55 };
   const heading = el('select', { class: 'input', 'data-id': 'head' }), body = el('select', { class: 'input', 'data-id': 'body' });
   for (const node of [heading, body]) node.append(...STACKS.map(([v, t]) => el('option', { value: v }, t)));
   const number = (id, min, max, step) => el('input', { type: 'range', min, max, step, 'data-id': id, value: s[id] });
-  const weight = el('select', { class: 'input', 'data-id': 'weight' }, ...['400', '500', '600', '700', '800'].map(w => el('option', { value: w }, w)));
-  const sizeField = number('size', 10, 32, 1), ratio = number('ratio', 1, 2, .001);
+  const weight = number('weight', 400, 800, 100), sizeField = number('size', 10, 32, 1), ratio = number('ratio', 1, 2, .001), leading = number('leading', 1, 2.2, .05);
   const h1 = el('h2', {}, 'Small jobs, simply sorted'), h2 = el('h3', {}, 'A second heading'), p = el('p', {}, 'Good pairs differ enough to be told apart and agree enough to sit together. Read a full paragraph before deciding: the body face has to stay comfortable long after the heading has made its point.');
   const view = el('div', { class: 'type-preview', contenteditable: 'true', spellcheck: 'false' }, h1, h2, p);
   const code = el('textarea', { class: 'input mono', readonly: true, rows: 8, 'data-output': true, 'aria-label': 'CSS' });
   const own = new Map();
   const name = v => STACKS.find(x => x[0] === v)?.[1] || v;
   const draw = () => {
-    Object.assign(s, { head: heading.value, body: body.value, weight: weight.value, size: Number(sizeField.value) || 17, ratio: Number(ratio.value) || 1.333 });
-    view.style.cssText = `font-family: ${s.body}; font-size: ${s.size}px`;
+    Object.assign(s, { head: heading.value, body: body.value, weight: weight.value, size: Number(sizeField.value) || 17, ratio: Number(ratio.value) || 1.333, leading: Number(leading.value) || 1.55 });
+    view.style.cssText = `font-family: ${s.body}; font-size: ${s.size}px; line-height: ${s.leading}`;
     h1.style.cssText = `font-family: ${s.head}; font-weight: ${s.weight}; font-size: ${s.ratio ** 3}em`; h2.style.cssText = `font-family: ${s.head}; font-weight: ${s.weight}; font-size: ${s.ratio}em`;
     const stem = file => file.replace(/\.[^.]*$/, '').replace(/["\\]/g, '');
     const written = v => own.has(v) ? `"${stem(own.get(v))}", sans-serif` : v.includes(',') ? v : `"${name(v)}", sans-serif`;
     const faces = [...new Set([s.head, s.body])].filter(v => own.has(v)).map(v => `@font-face {\n  font-family: "${stem(own.get(v))}";\n  src: url("${own.get(v).replace(/"/g, '%22')}");\n}\n`).join('');
-    code.value = `${faces}body {\n  font-family: ${written(s.body)};\n  font-size: ${s.size}px;\n  line-height: 1.55;\n}\nh1, h2, h3 {\n  font-family: ${written(s.head)};\n  font-weight: ${s.weight};\n}\nh1 { font-size: ${(s.ratio ** 3).toFixed(3)}em; }\nh2 { font-size: ${(s.ratio ** 2).toFixed(3)}em; }\nh3 { font-size: ${s.ratio.toFixed(3)}em; }`;
+    code.value = `${faces}body {\n  font-family: ${written(s.body)};\n  font-size: ${s.size}px;\n  line-height: ${s.leading};\n}\nh1, h2, h3 {\n  font-family: ${written(s.head)};\n  font-weight: ${s.weight};\n}\nh1 { font-size: ${(s.ratio ** 3).toFixed(3)}em; }\nh2 { font-size: ${(s.ratio ** 2).toFixed(3)}em; }\nh3 { font-size: ${s.ratio.toFixed(3)}em; }`;
   };
   const set = (h, b) => { heading.value = h; body.value = b; draw(); };
   let n = 0;
@@ -248,15 +247,15 @@ function fontPairing(root) {
       catch { alert(`${source.name} could not be read as a font.`); }
     }
   } });
-  for (const node of [heading, body, weight, sizeField, ratio]) node.addEventListener('input', draw);
-  weight.value = s.weight; heading.value = s.head; body.value = s.body;
+  for (const node of [heading, body, weight, sizeField, ratio, leading]) node.addEventListener('input', draw);
+  heading.value = s.head; body.value = s.body;
   const label = (text, node) => {
     if (node.type !== 'range') return el('label', { class: 'field' }, el('span', {}, text), node);
     const shown = el('output', {}, node.value);
     node.addEventListener('input', () => { shown.textContent = node.value; });
     return el('label', { class: 'field' }, el('span', {}, text), el('span', { class: 'range' }, node, shown));
   };
-  root.append(el('div', { class: 'work' }, el('section', { class: 'box' }, el('div', { class: 'row' }, ...PAIRS.map(([t, h, b]) => el('button', { class: 'button button-small', type: 'button', onclick: () => set(h, b) }, t))), el('div', { class: 'options' }, label('Heading font', heading), label('Body font', body), label('Heading weight', weight), label('Body size, px', sizeField), label('Heading step', ratio)), zone, code), el('section', { class: 'box', 'aria-label': 'Preview' }, view, el('p', { class: 'hint' }, 'You can click into the preview and type your own words. Fonts you add stay on this device.'))));
+  root.append(el('div', { class: 'work' }, el('section', { class: 'box' }, el('div', { class: 'row' }, ...PAIRS.map(([t, h, b]) => el('button', { class: 'button button-small', type: 'button', onclick: () => set(h, b) }, t))), el('div', { class: 'options' }, label('Heading font', heading), label('Body font', body), label('Heading weight', weight), label('Body size, px', sizeField), label('Heading step', ratio), label('Line height', leading)), zone, code), el('section', { class: 'box', 'aria-label': 'Preview' }, view, el('p', { class: 'hint' }, 'You can click into the preview and type your own words. Fonts you add stay on this device.'))));
   draw();
 }
 

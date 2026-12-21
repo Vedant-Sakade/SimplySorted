@@ -28,12 +28,21 @@ function extractor(root) {
     chip.style.background = C.hex(rgb);
     read.replaceChildren(...C.forms(rgb).slice(0, 4).map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, el('button', { class: 'button button-small', type: 'button', onclick: () => copy(v) }, v)))));
   };
+  let sample = null;
+  const count = el('input', { type: 'range', min: 2, max: 16, value: 8, 'data-id': 'colours' }), counted = el('output', {}, '8');
+  const list = () => {
+    const colours = dominant(sample, Number(count.value));
+    top.replaceChildren(...named(colours).map(({ hex, share }) => { const s = el('span'); s.style.background = hex; return el('li', {}, el('button', { type: 'button', title: `Copy ${hex}`, onclick: () => copy(hex) }, s, el('b', {}, `${hex} ${Math.round(share * 100)}%`))); }));
+    return colours;
+  };
+  count.addEventListener('input', () => { counted.textContent = count.value; if (sample) list(); });
+  top.before(el('label', { class: 'field' }, el('span', {}, 'How many colours'), el('span', { class: 'range' }, count, counted)));
   const zone = dropZone(root, { title: 'Drop a picture', multiple: false, onFiles: async ([f]) => {
     try {
       const bitmap = await open(f), c = flatten(bitmap, { max: 4e6 }); bitmap.close?.();
       paint(canvas, pixels(c)); work.hidden = false; status.textContent = '';
-      const colours = dominant(await sampled(f), 8);
-      top.replaceChildren(...named(colours).map(({ hex, share }) => { const s = el('span'); s.style.background = hex; return el('li', {}, el('button', { type: 'button', title: `Copy ${hex}`, onclick: () => copy(hex) }, s, el('b', {}, `${hex} ${Math.round(share * 100)}%`))); }));
+      sample = await sampled(f);
+      const colours = list();
       if (colours.length) show(colours[0]);
     } catch (error) { work.hidden = false; status.textContent = error.message; status.dataset.error = ''; }
   } });

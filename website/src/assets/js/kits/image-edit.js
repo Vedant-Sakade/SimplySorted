@@ -1,5 +1,5 @@
 // Pictures you work on with the pointer: cropping and hiding parts of them.
-import { image, open, flatten, canvasOf, brush, blobOf } from './imagekit.js';
+import { image, open, flatten, canvasOf, brush, blobOf, straighten } from './imagekit.js';
 import { RATIOS } from './image-batch.js';
 import * as P from './pixels.js';
 import { el, dropZone, field, save, baseName } from '../ui.js';
@@ -40,19 +40,20 @@ function board(root, { title, controls, onPicture, onDrag }) {
 const between = (a, b) => ({ x: Math.round(Math.min(a.x, b.x)), y: Math.round(Math.min(a.y, b.y)), w: Math.round(Math.abs(a.x - b.x)), h: Math.round(Math.abs(a.y - b.y)) });
 
 function cropper(root) {
-  let box = { x: 0, y: 0, w: 1, h: 1 }, moving = null;
+  let box = { x: 0, y: 0, w: 1, h: 1 }, moving = null, original = null;
+  const tilt = el('input', { type: 'range', min: -45, max: 45, step: .5, value: 0, 'data-id': 'straighten' }), tilted = el('output', {}, '0°');
   const ratio = choose('ratio', [['free', 'Any shape'], ...RATIOS]), format = choose('format', [['png', 'PNG'], ['jpg', 'JPG'], ['webp', 'WebP']]);
   const inputs = Object.fromEntries(['x', 'y', 'w', 'h'].map(k => [k, el('input', { class: 'input', type: 'number', min: k === 'w' || k === 'h' ? 1 : 0, 'data-id': k })]));
   const b = board(root, {
     title: 'Drop a picture to crop',
-    controls: [field('Shape', ratio), el('div', { class: 'options' }, field('Left', inputs.x), field('Top', inputs.y), field('Width', inputs.w), field('Height', inputs.h)), field('Save as', format),
+    controls: [field('Shape', ratio), el('label', { class: 'field' }, el('span', {}, 'Straighten'), el('span', { class: 'range' }, tilt, tilted)), el('div', { class: 'options' }, field('Left', inputs.x), field('Top', inputs.y), field('Width', inputs.w), field('Height', inputs.h)), field('Save as', format),
       el('div', { class: 'row' }, button('Download the crop', async () => {
         try {
           const out = canvasOf(box.w, box.h); brush(out).drawImage(b.state.base, box.x, box.y, box.w, box.h, 0, 0, box.w, box.h);
           save(await blobOf(out, format.value), `${baseName(b.state.file.name)}-${box.w}x${box.h}.${format.value}`);
         } catch (error) { b.say(error.message, true); }
       }, true), button('Select all', () => { ratio.value = 'free'; set({ x: 0, y: 0, w: b.canvas.width, h: b.canvas.height }); }))],
-    onPicture: () => fit(),
+    onPicture: () => { original = b.state.base; tilt.value = 0; tilted.textContent = '0°'; fit(); },
     onDrag: (phase, from, to) => {
       if (phase === 'start') moving = from.x > box.x && from.x < box.x + box.w && from.y > box.y && from.y < box.y + box.h && (box.w < b.canvas.width || box.h < b.canvas.height) ? { ...box } : null;
       if (moving) return set({ ...moving, x: moving.x + to.x - from.x, y: moving.y + to.y - from.y });
@@ -87,6 +88,7 @@ function cropper(root) {
     set({ x: (W - w) / 2, y: (H - h) / 2, w, h });
   }
   ratio.addEventListener('input', () => b.state.base && fit());
+  tilt.addEventListener('input', () => { tilted.textContent = `${tilt.value}°`; if (original) { b.state.base = straighten(original, Number(tilt.value)); set(box); } });
   for (const [k, input] of Object.entries(inputs)) input.addEventListener('change', () => { if (input.value !== '') set({ ...box, [k]: Number(input.value) }); input.value = box[k]; });
 }
 
