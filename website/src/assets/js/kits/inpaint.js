@@ -3,6 +3,8 @@
 const R = 3, GUESS = .2; // how much a pixel still being guessed counts next to a real one
 const NEAR = 4; // the cost of each pixel of distance, so a patch from close by wins over a far lookalike
 const GROW_LIMIT = 150000; // painted pixels beyond which growing patch by patch gets too slow
+// Average change over one stride outward (longer on bigger pictures, whose soft edges are wider): how much shows a soft edge is there, and how little ends it.
+const SOFT = 6, FADE = 2;
 
 // Narrows a rough scribble down to the mark itself: a flat colour that is common under the paint and
 // rare around it. Returns a tighter mask, or null when no colour stands out like that.
@@ -30,8 +32,9 @@ export function pickMark({ width, height, data }, mask) {
   const share = (list, colour, reach) => { const step = Math.max(1, list.length / 30000 | 0); let n = 0, of = 0; for (let k = 0; k < list.length; k += step, of++) if (apart(list[k], colour) <= reach) n++; return n / of; };
   let best = null, score = .03;
   for (const [n, r, g, b] of [...bins.values()].sort((a, c) => c[0] - a[0]).slice(0, 24)) {
-    // "Around" is judged more loosely, or a shade of a gradient backdrop passes for the mark and the real mark gets copied.
-    const colour = [r / n, g / n, b / n], inside = share(painted, colour, 10), outside = share(around, colour, 30);
+    const colour = [r / n, g / n, b / n], inside = share(painted, colour, 10), outside = share(around, colour, 10);
+    // Much of the surroundings merely close to it means a shade of the backdrop, and the real mark would get copied.
+    if (share(around, colour, 30) > .3) continue;
     // Flat colour: most of what is near it is very near it, unlike sky or stone.
     if (inside < .04 || inside > .75 || outside > inside * .3 || inside < share(painted, colour, 48) * .5) continue;
     if (inside - 2 * outside > score) { score = inside - 2 * outside; best = colour; }
@@ -39,14 +42,41 @@ export function pickMark({ width, height, data }, mask) {
   if (!best) return null;
   // Take the soft edges too, unless the picture around has much of the same colour.
   const near = [60, 40].find(reach => share(around, best, reach) < .15) || 24;
-  const tight = new Uint8Array(width * height), grow = Math.max(3, Math.round(Math.max(width, height) / 220));
-  for (const i of painted) if (apart(i, best) <= near) {
-    // A little wider than the colour itself, to take the soft edges with it.
-    const x = i % width, y = i / width | 0;
-    for (let dy = -grow; dy <= grow; dy++) for (let dx = -grow; dx <= grow; dx++) {
-      if (x + dx >= 0 && y + dy >= 0 && x + dx < width && y + dy < height) tight[i + dy * width + dx] = 1;
-    }
+  // ring[p]: one more than the pixel's distance from the mark's own colour, out as far as a soft edge could reach.
+  const grow = Math.max(3, Math.round(Math.max(width, height) / 220)), far = Math.min(120, Math.max(12, Math.round(Math.max(width, height) / 40)));
+  const ring = new Uint8Array(width * height), rings = [painted.filter(i => apart(i, best) <= near)], backs = [[]];
+  for (const i of rings[0]) ring[i] = 1;
+  for (let d = 1; d <= far; d++) {
+    const next = [], back = [];
+    rings[d - 1].forEach((i, k) => {
+      const x = i % width, y = i / width | 0;
+      for (let v = Math.max(0, y - 1); v <= Math.min(height - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(width - 1, x + 1); u++) {
+        const p = v * width + u;
+        if (!ring[p]) { ring[p] = d + 1; next.push(p); back.push(k); }
+      }
+    });
+    rings.push(next); backs.push(back);
   }
+  const stride = Math.max(3, Math.round(Math.max(width, height) / 350));
+  // A glow or shadow keeps changing the same way as you step outward from the mark, on every side of it.
+  // The backdrop's own texture and shading go up on one side and down on another, so they average away.
+  const fading = (d, least) => {
+    const sum = [0, 0, 0];
+    let n = 0;
+    rings[d].forEach((p, k) => {
+      let j = k;
+      for (let e = d; e > d - stride; e--) j = backs[e][j];
+      const q = rings[d - stride][j];
+      if (mask[p] && mask[q]) { n++; for (let c = 0; c < 3; c++) sum[c] += data[p * 4 + c] - data[q * 4 + c]; }
+    });
+    return n > 0 && sum.some(v => Math.abs(v / n) > least);
+  };
+  let reach = grow;
+  const ahead = stride + 1;
+  if (grow + ahead <= far && fading(grow + ahead, SOFT)) while (reach + ahead <= far && fading(reach + ahead, FADE)) reach++;
+  // A little wider than the colour itself always; further only where it was painted.
+  const tight = new Uint8Array(width * height);
+  rings.forEach((list, d) => { if (d <= reach) for (const p of list) if (d <= grow || mask[p]) tight[p] = 1; });
   return tight;
 }
 

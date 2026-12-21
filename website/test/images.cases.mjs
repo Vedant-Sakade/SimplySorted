@@ -79,6 +79,38 @@ export default async ({ test, call, assert }) => {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) worst = Math.max(worst, Math.abs(picture.data[(y * W + x) * 4] - shade(y)));
     assert.ok(worst <= 12, `a pixel is ${worst} away from the backdrop`);
   });
+  await test('image repair: a soft glow or shadow around lettering leaves no haze', async () => {
+    const W = 600, H = 400, shade = y => 200 - Math.round(y * .3);
+    for (const edge of [255, 0]) {
+      const picture = { width: W, height: H, data: Uint8ClampedArray.from({ length: W * H * 4 }, (_, i) => {
+        if (i % 4 === 3) return 255;
+        const x = (i >> 2) % W, y = (i >> 2) / W | 0;
+        let d = Infinity;
+        for (let x0 = 200; x0 < 394; x0 += 34) d = Math.min(d, Math.max(x0 - x, x - x0 - 22, 180 - y, y - 222, 0));
+        const a = d === 0 ? 1 : d <= 10 ? (1 - d / 11) * (edge ? 1 : .7) : 0;
+        return shade(y) * (1 - a) + (d === 0 ? 255 : edge) * a;
+      }) };
+      const mask = new Uint8Array(W * H);
+      for (let y = 155; y < 245; y++) for (let x = 150; x < 450; x++) mask[y * W + x] = 1;
+      const tight = pickMark(picture, mask);
+      assert.ok(tight, 'the lettering was not found');
+      await inpaint(picture, tight);
+      let worst = 0;
+      for (let p = 0; p < W * H; p++) worst = Math.max(worst, Math.abs(picture.data[p * 4] - shade(p / W | 0)));
+      assert.ok(worst <= 12, `${edge ? 'glow' : 'shadow'} left a pixel ${worst} away from the backdrop`);
+    }
+  });
+  await test('image repair: white lettering is still picked with a pale backdrop edge nearby', async () => {
+    const W = 600, H = 400, letter = (x, y) => y >= 180 && y <= 222 && x >= 200 && x < 394 && (x - 200) % 34 <= 22;
+    const picture = { width: W, height: H, data: Uint8ClampedArray.from({ length: W * H * 4 }, (_, i) => {
+      if (i % 4 === 3) return 255;
+      const x = (i >> 2) % W, y = (i >> 2) / W | 0;
+      return letter(x, y) ? 255 : x < 110 ? 232 : [30, 80, 140][i % 4];
+    }) };
+    const mask = new Uint8Array(W * H);
+    for (let y = 155; y < 245; y++) for (let x = 150; x < 450; x++) mask[y * W + x] = 1;
+    assert.ok(pickMark(picture, mask), 'the lettering was not found');
+  });
   await test('image geometry: straighten zoom, gradient angle and photo position', () => {
     const close = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
     assert.equal(coverZoom(400, 200, 0), 1);
