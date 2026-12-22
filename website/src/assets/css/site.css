@@ -136,7 +136,7 @@ input[type='range']::-moz-range-thumb { width: 24px; height: 24px; border-radius
 .range output { min-width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
 .range input[type='number'] { width: 5.5rem; flex: none; font-variant-numeric: tabular-nums; }
 .colour-pair { display: flex; gap: var(--space-xs); }
-.colour-pair input[type='color'] { width: 56px; flex: none; }
+.colour-pair input[type='color'] { width: 56px; flex: none; height: auto; align-self: stretch; min-height: 44px; }
 .button.download { max-width: 100%; }
 .check { display: flex; align-items: center; gap: var(--space-xs); cursor: pointer; }
 .check input { width: 18px; height: 18px; accent-color: var(--hue); flex: none; }
@@ -379,11 +379,23 @@ main > .panel { align-content: start; }
 .headline > :not(b) { color: var(--mute); }
 .frame { width: 100%; min-height: 320px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--sheet); }
 .stage { display: grid; place-items: center; min-height: 240px; padding: var(--space-lg); border-radius: var(--r); border: 1px solid var(--line); overflow: hidden; }
+.tap { display: inline; background: none; border: 0; padding: var(--space-2xs) 0; font: inherit; letter-spacing: inherit; color: inherit; text-align: inherit; white-space: pre-wrap; overflow-wrap: anywhere; cursor: pointer; border-radius: 4px; }
+.tap::after { content: 'Copy'; margin-left: var(--space-xs); padding: 2px var(--space-2xs); border: 1px solid var(--line); border-radius: 6px; font-size: 12px; line-height: 1.4; font-weight: 500; letter-spacing: 0; color: var(--mute); white-space: nowrap; }
+.tap:hover::after { border-color: var(--line-2); color: var(--ink); }
+.tap[data-said]::after { content: attr(data-said); }
+@media (pointer: coarse) { .tap { min-height: 44px; } }
+.player { display: grid; gap: var(--space-xs); }
+.player:empty { display: none; }
+.player video, .player audio { width: 100%; }
+.player video, .player img { max-height: 320px; }
+.player video { background: var(--player); border-radius: var(--r); }
+/* A picture result already shows the picture, so the chosen one steps aside. */
+.work:has(.result :is(canvas, img)) .player img { display: none; }
 .copies { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
 .copies button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3xs) var(--space-sm); align-items: center; width: 100%; min-height: 60px; padding: var(--space-xs) var(--space-md); text-align: left; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; }
 .copies button:hover { border-color: var(--line-2); background: var(--sunk); }
 .copies small, .copies span { color: var(--mute); font-size: 12.5px; }
-.copies b { grid-column: 1; font-weight: 400; font-size: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.copies b { max-height: 9em; overflow: auto; grid-column: 1; font-weight: 400; font-size: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .copies span { grid-column: 2; grid-row: 1 / span 2; font-weight: 600; }
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
 .swatches button { display: grid; width: 100%; gap: var(--space-xs); padding: 0 0 var(--space-xs); background: var(--raised); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; cursor: pointer; font-family: var(--mono); font-size: 12px; }

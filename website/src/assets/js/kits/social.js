@@ -82,7 +82,16 @@ function studio(root, { preset, choose = false, round = false }) {
   const status = el('p', { class: 'status', role: 'status' }), label = el('p', { class: 'hint center' });
   let key = preset, extra = [];
   const draw = () => { for (const node of extra) node.hidden = s.style !== 'corners'; const [name, w, h] = SIZES[key]; if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } s.round = round && roundBox.checked; paint(canvas, s); label.textContent = `${name}, ${w} × ${h} pixels`; };
-  const bind = (id, labelText, node, wide) => { node.setAttribute('data-id', id); node.value = s[id]; node.addEventListener('input', () => { s[id] = node.type === 'range' ? Number(node.value) : node.value; draw(); }); return el('label', { class: `field${wide ? ' wide' : ''}` }, el('span', {}, labelText), node); };
+  const bind = (id, labelText, node, wide) => { node.setAttribute('data-id', id); node.value = s[id]; node.addEventListener('input', () => { s[id] = node.type === 'range' ? Number(node.value) : node.value; draw(); }); return el('label', { class: `field${wide ? ' wide' : ''}` }, el('span', {}, labelText), node.type === 'color' ? withCode(id, labelText, node) : node); };
+  // A colour can also be typed in as a code, such as a brand colour.
+  const withCode = (id, labelText, picker) => {
+    const code = el('input', { class: 'input mono', type: 'text', maxlength: 7, spellcheck: 'false', autocomplete: 'off', 'aria-label': `${labelText}, hex code` });
+    code.value = picker.value;
+    picker.addEventListener('input', () => { code.value = picker.value; });
+    code.addEventListener('input', () => { const v = code.value.trim().replace(/^#?/, '#'); if (!/^#[0-9a-f]{6}$/i.test(v)) return; picker.value = v; s[id] = v; draw(); });
+    code.addEventListener('change', () => { code.value = picker.value; });
+    return el('span', { class: 'colour-pair' }, picker, code);
+  };
   const input = (type, extra = {}) => el('input', { class: type === 'color' || type === 'range' ? false : 'input', type, ...extra });
   const pickOne = list => el('select', { class: 'input' }, ...list.map(([v, t]) => el('option', { value: v }, t)));
   const text = rows => el('textarea', { class: 'input short', rows });

@@ -30,7 +30,7 @@ export default async ({ test, call, assert }) => {
   await is('doubled', 'duplicate-word-finder', { text: 'the the cat sat sat. then' }, o => assert.equal(row(o, 'Doubled words in a row'), 'line 1: the the\nline 1: sat sat'));
   await is('phrases', 'repeated-phrase-finder', { text: 'one two three. one two four.', size: '2' }, o => assert.deepEqual(o.table.rows, [['one two', 2]]));
 
-  await eq('title', 'case-converter', { text: 'the lord of the rings', to: 'title' }, 'The Lord of the Rings');
+  await is('title', 'case-converter', { text: 'the lord of the rings' }, o => assert.deepEqual([o.copies.length, o.copies[2]], [11, ['Title Case', 'The Lord of the Rings']]));
   await eq('sentence', 'sentence-case', { text: 'HELLO THERE. i AM HERE' }, 'Hello there. I am here');
   await eq('camel', 'camel-case', { text: 'HTTP response code\nmy_var-name' }, 'httpResponseCode\nmyVarName');
   await eq('pascal', 'pascal-case', { text: 'user id' }, 'UserId');

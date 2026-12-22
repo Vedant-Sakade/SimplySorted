@@ -32,11 +32,22 @@ export function control(f, changed, { first = false } = {}) {
       onFiles: added => { files = f.multiple ? [...files, ...added] : added.slice(0, 1); draw(); changed(true); },
     });
     const SHOWN = 40;
-    const draw = () => list.replaceChildren(...files.slice(0, SHOWN).map((file, i) => el('li', { class: 'file' },
+    const player = el('div', { class: 'player' });
+    let urls = [];
+    const link = file => { const u = URL.createObjectURL(file); urls.push(u); return u; };
+    // One chosen picture, video or sound can be seen or played before anything is run.
+    const show = () => {
+      urls.forEach(URL.revokeObjectURL); urls = [];
+      const file = f.multiple ? null : files[0], kind = file?.type.split('/')[0];
+      player.replaceChildren(...(kind === 'video' || kind === 'audio' ? [el(kind, { controls: true, playsinline: true, preload: 'metadata', src: link(file), onerror: e => e.target.remove() })]
+        : kind === 'image' ? [el('img', { class: 'preview', src: link(file), alt: 'The file you chose', onerror: e => e.target.remove() })] : []));
+    };
+    const draw = () => { show(); list.replaceChildren(...files.slice(0, SHOWN).map((file, i) => el('li', { class: 'file' },
+      f.multiple && file.type.startsWith('image/') ? el('img', { src: link(file), alt: '' }) : null,
       el('span', { class: 'file-text' }, el('span', { class: 'file-name', title: file.webkitRelativePath || file.name }, file.webkitRelativePath || file.name), el('span', { class: 'file-note' }, size(file.size))),
       el('button', { class: 'icon-button icon-button-small', type: 'button', 'aria-label': `Remove ${file.name}`, onclick: () => { files.splice(i, 1); if (!files.length) zone.reset(); draw(); changed(true); } }, '×'))),
-      ...(files.length > SHOWN ? [el('li', { class: 'file' }, el('span', { class: 'file-text' }, el('span', { class: 'file-note' }, `and ${files.length - SHOWN} more, ${files.length} files in all`)), el('button', { class: 'button button-small', type: 'button', onclick: () => { files = []; zone.reset(); draw(); changed(true); } }, 'Remove all'))] : []));
-    return { node: el('div', { class: 'field', 'data-field': f.id }, zone, list), get: () => f.multiple ? files : files[0] ?? null, missing: () => !f.optional && !files.length };
+      ...(files.length > SHOWN ? [el('li', { class: 'file' }, el('span', { class: 'file-text' }, el('span', { class: 'file-note' }, `and ${files.length - SHOWN} more, ${files.length} files in all`)), el('button', { class: 'button button-small', type: 'button', onclick: () => { files = []; zone.reset(); draw(); changed(true); } }, 'Remove all'))] : [])); };
+    return { node: el('div', { class: 'field', 'data-field': f.id }, zone, list, player), get: () => f.multiple ? files : files[0] ?? null, missing: () => !f.optional && !files.length };
   }
 
   const value = startValue(f);
@@ -236,6 +247,16 @@ const copyButton = (text, label = 'Copy') => {
   } }, label);
   return b;
 };
+// A value that copies when it is tapped.
+const tapValue = (label, text) => {
+  if (!text) return text;
+  const b = el('button', { class: 'tap', type: 'button', 'data-copy': true, title: 'Copy', 'aria-label': `Copy ${label}: ${text}`, onclick: async () => {
+    try { await navigator.clipboard.writeText(text); b.dataset.said = 'Copied'; }
+    catch { b.dataset.said = 'Could not copy'; }
+    setTimeout(() => { delete b.dataset.said; }, 1400);
+  } }, text);
+  return b;
+};
 const saveButton = (label, make, name, main) => el('button', { class: `button ${main ? 'button-solid download' : 'button-small'}`, type: 'button', 'data-save': true, onclick: async () => save(await make(), name) }, label);
 const csvCell = v => /[",\n\r]/.test(String(v ?? '')) ? `"${String(v).replace(/"/g, '""')}"` : String(v ?? '');
 const objectUrls = new WeakMap();
@@ -260,9 +281,9 @@ export function render(out, result, def = {}) {
   const r = typeof result === 'string' ? { text: result } : result;
   const parts = [];
 
-  if (r.headline) parts.push(el('div', { class: 'headline', 'data-headline': true }, el('b', {}, String(r.headline[0])), r.headline[1] ? el('span', {}, r.headline[1]) : null));
+  if (r.headline) parts.push(el('div', { class: 'headline', 'data-headline': true }, el('b', {}, tapValue(r.headline[1] || 'the result', String(r.headline[0]))), r.headline[1] ? el('span', {}, r.headline[1]) : null));
   if (r.note) parts.push(el('p', { class: 'notice' }, r.note));
-  if (r.rows?.length) parts.push(el('dl', { class: 'stats' }, ...r.rows.map(([k, v]) => el('div', {}, el('dt', {}, String(k)), el('dd', {}, String(v))))));
+  if (r.rows?.length) parts.push(el('dl', { class: 'stats' }, ...r.rows.map(([k, v]) => el('div', {}, el('dt', {}, String(k)), el('dd', {}, tapValue(String(k), String(v)))))));
   if (r.stage) {
     const stage = el('div', { class: 'stage' });
     stage.style.cssText = r.stage.background || '';
@@ -302,9 +323,11 @@ export function render(out, result, def = {}) {
   if (r.table) {
     const { head, rows, name } = r.table;
     const shown = rows.slice(0, 500);
+    // In a table of pairs, copy the thing itself: not how often it appears or how long it is.
+    const wanted = /^(Times|Times used|Count|Length|Problem)$/.test(head?.[1]) ? 0 : 1;
     parts.push(el('div', { class: 'scroll' }, el('table', { class: 'table' },
       head ? el('thead', {}, el('tr', {}, ...head.map(h => el('th', {}, String(h))))) : null,
-      el('tbody', {}, ...shown.map(row => el('tr', {}, ...row.map(c => el('td', {}, String(c ?? '')))))))));
+      el('tbody', {}, ...shown.map(row => el('tr', {}, ...row.map((c, i) => el('td', {}, row.length === 2 && i === wanted ? tapValue(String(row[1 - i]), String(c ?? '')) : String(c ?? '')))))))));
     if (rows.length > shown.length) parts.push(el('p', { class: 'hint' }, `Showing the first ${shown.length} of ${rows.length} rows.`));
     const csv = () => [head, ...rows].filter(Boolean).map(row => row.map(csvCell).join(',')).join('\n');
     if (r.text == null) parts.push(el('div', { class: 'row' }, copyButton(csv, 'Copy as CSV'), saveButton('Download CSV', () => new Blob([csv()], { type: 'text/csv' }), name || `${def.id}.csv`)));

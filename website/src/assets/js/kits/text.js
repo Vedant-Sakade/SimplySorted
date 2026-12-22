@@ -302,8 +302,9 @@ export default [
     return rows.length ? { table: { head: ['Phrase', 'Times'], rows } } : { note: `No ${v.size}-word phrase appears twice.` };
   }, { fields: [sel('size', 'Words in a phrase', [['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']], '3')], prose: true }),
 
-  text('case-converter', 'case-upper', 'Case converter', 'Switch between upper, lower, title, sentence and code styles.', 'the quick brown fox jumps over the lazy dog', (s, v) => cases[v.to](s),
-    { fields: [sel('to', 'Change to', [['upper', 'UPPER CASE'], ['lower', 'lower case'], ['title', 'Title Case'], ['sentence', 'Sentence case'], ['camel', 'camelCase'], ['pascal', 'PascalCase'], ['snake', 'snake_case'], ['kebab', 'kebab-case'], ['constant', 'CONSTANT_CASE'], ['dot', 'dot.case'], ['path', 'path/case']], 'title')], prose: true }),
+  text('case-converter', 'case-upper', 'Case converter', 'Upper, lower, title, sentence and code styles, each ready to copy.', 'the quick brown fox jumps over the lazy dog',
+    s => ({ copies: [['upper', 'UPPER CASE'], ['lower', 'lower case'], ['title', 'Title Case'], ['sentence', 'Sentence case'], ['camel', 'camelCase'], ['pascal', 'PascalCase'], ['snake', 'snake_case'], ['kebab', 'kebab-case'], ['constant', 'CONSTANT_CASE'], ['dot', 'dot.case'], ['path', 'path/case']].map(([key, name]) => [name, cases[key](s)]), name: 'cases.txt' }),
+    { stack: true, rows: 4, help: 'Tap a result to copy it.' }),
   caseTool('camel-case', 'case-sensitive', 'camelCase converter', 'Join words the camelCase way, line by line.', 'camel'),
   caseTool('pascal-case', 'case-sensitive', 'PascalCase converter', 'Join words the PascalCase way, line by line.', 'pascal'),
   caseTool('snake-case', 'minus', 'snake_case converter', 'Join words with underscores, line by line.', 'snake'),
